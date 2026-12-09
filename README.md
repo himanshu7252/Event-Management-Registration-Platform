@@ -41,8 +41,8 @@ Start Express and Vite in separate terminals from the repository root.
     npm run dev --prefix server
     npm run dev --prefix client
 
-Open [EventFlow](http://localhost:5173). The starter page checks the [Express
-health endpoint](http://localhost:5000/api/health) through Axios.
+Open [EventFlow](http://localhost:5173) to create an account or sign in. The
+System status page checks [Express health](http://localhost:5000/api/health).
 
 If port 5173 is occupied, set DEV_PORT=5174 in client/.env.local and
 CLIENT_URL=http://localhost:5174 in server/.env. Restart both processes and
@@ -100,5 +100,14 @@ field error map. Incorrect credentials and invalid or expired tokens return
 
 Tokens carry the organization ID as their subject. Protected requests verify
 the signature, issuer, audience, and expiry, then load the active organization
-from MongoDB. New tokens expire after one hour by default. The next milestone
-adds the browser login and registration forms and client-side logout.
+from MongoDB. New tokens expire after one hour by default.
+
+The browser routes are /register, /login, and /dashboard. The app keeps the
+access token in session storage for the current tab. On refresh, the protected
+route waits for GET /api/auth/me before showing organization data. An invalid
+or expired token returns the user to sign-in. A temporary API failure lets
+the user retry the session check.
+
+Sign out clears the token for the current tab and returns to sign-in.
+An issued token remains valid until it expires, provided the organization
+stays active.
