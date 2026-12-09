@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { phonePattern } = require('../models/fields');
+const { optionalUrl } = require('./urls');
 
 function requiredText(max) {
   return z.string().trim().min(1, 'This field is required.').max(max);
@@ -7,19 +8,6 @@ function requiredText(max) {
 
 function optionalText(max) {
   return z.string().trim().max(max).optional();
-}
-
-function optionalUrl(protocols) {
-  return z.string().trim().max(1000).refine((value) => {
-    if (!value) return true;
-    try {
-      const url = new URL(value);
-      return protocols.includes(url.protocol) && value.toLowerCase().startsWith(url.protocol + '//')
-        && !url.username && !url.password;
-    } catch {
-      return false;
-    }
-  }, protocols.length === 1 ? 'Enter an HTTPS URL without credentials.' : 'Enter an HTTP or HTTPS URL without credentials.').optional();
 }
 
 const timeZone = z.string().trim().max(80).refine((value) => {

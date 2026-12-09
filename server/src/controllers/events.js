@@ -86,6 +86,27 @@ async function updateEvent(request, response) {
   return response.json({ event: eventPayload(updated) });
 }
 
+async function updateLandingSections(request, response) {
+  const scope = ownership(request);
+  const event = await Event.findOne(scope).select('status __v').lean();
+  if (!event) return missingEvent(response);
+  if (event.status === 'cancelled') {
+    return response.status(409).json({ message: 'Cancelled events cannot be edited.' });
+  }
+
+  const { revision, sections } = request.body;
+  if (revision !== (event.__v ?? 0)) return changedEvent(response);
+
+  const updated = await Event.findOneAndUpdate(
+    { ...scope, status: event.status, __v: event.__v ?? { $exists: false } },
+    { $set: { 'landingPage.sections': sections }, $inc: { __v: 1 } },
+    { returnDocument: 'after', runValidators: true },
+  ).lean();
+
+  if (!updated) return changedEvent(response);
+  return response.json({ event: eventPayload(updated) });
+}
+
 async function deleteEvent(request, response) {
   const scope = ownership(request);
   const event = await Event.findOne(scope).select('status registeredCount').lean();
@@ -101,4 +122,4 @@ async function deleteEvent(request, response) {
   return response.status(204).end();
 }
 
-module.exports = { createEvent, listEvents, getEvent, updateEvent, deleteEvent };
+module.exports = { createEvent, listEvents, getEvent, updateEvent, updateLandingSections, deleteEvent };

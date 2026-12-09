@@ -213,3 +213,98 @@ test('deletes only unregistered drafts and keeps registration data intact', asyn
   assert.equal((await request('/' + draft.id, { method: 'DELETE' })).status, 204);
   assert.equal((await request('/' + draft.id)).status, 404);
 });
+
+const landingTypes = ['hero', 'about', 'schedule', 'speakers', 'sponsors', 'venue', 'faq', 'contact'];
+
+function landingSection(type, overrides = {}) {
+  return {
+    id: `${type}-section`,
+    type,
+    heading: type,
+    description: 'Plain text about this section.',
+    image: '',
+    items: [{ id: `${type}-item`, title: `${type} item`, description: 'Item description.' }],
+    ...overrides,
+  };
+}
+
+function saveSections(event, sections, user) {
+  return request(`/${event.id}/landing-page`, {
+    method: 'PATCH', user, body: { revision: event.revision, sections },
+  });
+}
+
+test('saves all eight section types and persists edits, ordering and removals independently of the theme', async () => {
+  const event = await create(eventDetails('Editable landing sections'));
+  await Event.updateOne({ _id: event.id }, { $set: { 'landingPage.theme.accent': '#321abc', 'landingPage.heading': 'Existing heading' } });
+
+  const sections = landingTypes.map((type) => landingSection(type));
+  const first = await saveSections(event, sections);
+  assert.equal(first.status, 200, JSON.stringify(first.data));
+  assert.equal(first.data.event.revision, event.revision + 1);
+  assert.deepEqual(first.data.event.landingPage.sections, sections);
+  assert.equal(first.data.event.landingPage.theme.accent, '#321abc');
+  assert.equal(first.data.event.landingPage.heading, 'Existing heading');
+
+  const edited = [sections[2], { ...sections[0], heading: 'New headline', image: 'https://images.example.test/banner.png' },
+    ...sections.slice(1).filter((section) => !['schedule', 'sponsors'].includes(section.type))];
+  edited[0] = { ...edited[0], items: [] };
+  const second = await saveSections(first.data.event, edited);
+  assert.equal(second.status, 200, JSON.stringify(second.data));
+  const reread = (await request('/' + event.id)).data.event;
+  assert.deepEqual(reread.landingPage.sections, edited);
+  assert.equal(reread.landingPage.theme.accent, '#321abc');
+
+  const cleared = await saveSections(reread, []);
+  assert.equal(cleared.status, 200);
+  assert.deepEqual(cleared.data.event.landingPage.sections, []);
+});
+
+test('rejects inaccessible events, unknown types, duplicate IDs and unsafe media', async () => {
+  const event = await create(eventDetails('Protected landing configuration'));
+  const sections = [landingSection('hero')];
+  assert.equal((await saveSections(event, sections, null)).status, 401);
+  assert.equal((await saveSections(event, sections, organizationB)).status, 404);
+  assert.equal((await saveSections({ ...event, id: 'bad-id' }, sections)).status, 400);
+  const invalid = [
+    [[landingSection('unsupported')], 'sections.0.type'],
+    [[landingSection('hero'), landingSection('hero')], 'sections'],
+    [[landingSection('hero', { heading: ' ' })], 'sections.0.heading'],
+    [[landingSection('hero', { image: 'javascript:alert(1)' })], 'sections.0.image'],
+    [[landingSection('faq', { items: [{ id: 'duplicate', title: 'One' }, { id: 'duplicate', title: 'Two' }] })], 'sections.0.items'],
+  ];
+  for (const [configuration, field] of invalid) {
+    const response = await saveSections(event, configuration);
+    assert.equal(response.status, 400, JSON.stringify(response.data));
+    assert.ok(response.data.errors[field], JSON.stringify(response.data));
+  }
+  const htmlField = await saveSections(event, [landingSection('hero', { html: '<script>alert(1)</script>' })]);
+  assert.equal(htmlField.status, 400);
+  await Event.updateOne({ _id: event.id }, { $set: { status: 'cancelled' } });
+  assert.equal((await saveSections(event, sections)).status, 409);
+});
+
+test('requires the current revision and preserves the winner of simultaneous section saves', async () => {
+  const event = await create(eventDetails('Concurrent landing sections'));
+  const [one, two] = await Promise.all([
+    saveSections(event, [landingSection('hero')]),
+    saveSections(event, [landingSection('about')]),
+  ]);
+  assert.deepEqual([one.status, two.status].sort(), [200, 409]);
+  assert.equal((await saveSections(event, [landingSection('faq')])).status, 409);
+  const winner = one.status === 200 ? one : two;
+  const reread = (await request('/' + event.id)).data.event;
+  assert.deepEqual(reread.landingPage.sections, winner.data.event.landingPage.sections);
+});
+
+test('accepts long structured pages above the ordinary request size limit', async () => {
+  const event = await create(eventDetails('Long landing configuration'));
+  const sections = Array.from({ length: 24 }, (_, index) => landingSection('about', {
+    id: 'section-' + index,
+    description: 'a'.repeat(5000),
+  }));
+  assert.ok(Buffer.byteLength(JSON.stringify(sections)) > 100 * 1024);
+  const result = await saveSections(event, sections);
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.event.landingPage.sections.length, 24);
+});

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { WorkspaceError, WorkspaceLoading } from '../../components/common/WorkspaceStates.jsx';
 import EventForm from '../../components/events/EventForm.jsx';
 import { EventStatus } from '../../components/events/EventList.jsx';
+import EventNavigation from '../../components/events/EventNavigation.jsx';
 import { useAuth } from '../../context/auth-context.js';
 import { useWorkspaceData } from '../../hooks/useWorkspaceData.js';
 
@@ -50,6 +51,7 @@ function EditEventPage({ eventId }) {
         <h1>{event?.status === 'cancelled' ? 'View event' : 'Edit event'}</h1>
         {event && <EventStatus status={event.status} />}
       </header>
+      {event && <EventNavigation eventId={event.id} />}
       {loading && <WorkspaceLoading>Loading event details…</WorkspaceLoading>}
       {error && ([400, 404].includes(error.response?.status)
         ? <WorkspaceError message="This event is unavailable." />

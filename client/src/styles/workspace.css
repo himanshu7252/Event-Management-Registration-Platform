@@ -163,3 +163,20 @@
   .event-row-open { grid-column: 3; grid-row: 1 / span 2; }
   .event-form-actions { justify-content: space-between; }
 }
+
+.event-settings-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  border-bottom: 1px solid var(--border);
+}
+.event-settings-nav a {
+  border-bottom: 2px solid transparent;
+  padding: .52rem .65rem;
+  color: var(--muted);
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.event-settings-nav a:hover, .event-settings-nav a.active { color: var(--purple-dark); }
+.event-settings-nav a.active { border-bottom-color: var(--purple); }

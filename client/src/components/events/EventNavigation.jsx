@@ -1,0 +1,11 @@
+import { NavLink } from 'react-router-dom';
+
+export default function EventNavigation({ eventId }) {
+  const base = `/dashboard/events/${eventId}`;
+  return (
+    <nav className="event-settings-nav" aria-label="Event settings">
+      <NavLink to={`${base}/edit`} end>Event details</NavLink>
+      <NavLink to={`${base}/landing`} end>Landing page</NavLink>
+    </nav>
+  );
+}

@@ -1,35 +1,9 @@
 const { Schema, model } = require('mongoose');
 const { emailPattern, phonePattern, stableId, limitedUniqueIds, integerField, formFieldSchema } = require('./fields');
 
+const { landingPageSchema } = require('./landing-page');
+
 const embedded = { _id: false };
-
-const landingItemSchema = new Schema({
-  id: stableId(),
-  title: { type: String, required: true, trim: true, maxlength: 150 },
-  description: { type: String, trim: true, maxlength: 1500 },
-}, embedded);
-
-const landingSectionSchema = new Schema({
-  id: stableId(),
-  type: { type: String, required: true, enum: ['hero', 'about', 'schedule', 'speakers', 'sponsors', 'venue', 'faq', 'contact'] },
-  heading: { type: String, required: true, trim: true, maxlength: 150 },
-  description: { type: String, trim: true, maxlength: 5000 },
-  image: { type: String, trim: true, maxlength: 1000 },
-  items: { type: [landingItemSchema], validate: limitedUniqueIds(30) },
-}, embedded);
-
-const landingPageSchema = new Schema({
-  heading: { type: String, trim: true, maxlength: 150 },
-  description: { type: String, trim: true, maxlength: 5000 },
-  highlights: [{ type: String, trim: true, maxlength: 150 }],
-  banner: { type: String, trim: true, maxlength: 1000 },
-  theme: {
-    accent: { type: String, match: /^#[a-f0-9]{6}$/i, default: '#5439ad' },
-    background: { type: String, match: /^#[a-f0-9]{6}$/i, default: '#f8f7fc' },
-    font: { type: String, enum: ['sans', 'serif', 'mono'], default: 'sans' },
-  },
-  sections: { type: [landingSectionSchema], validate: limitedUniqueIds(24) },
-}, embedded);
 
 const ticketCategorySchema = new Schema({
   id: stableId(),

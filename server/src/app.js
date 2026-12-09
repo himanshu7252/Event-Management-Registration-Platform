@@ -11,7 +11,9 @@ function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createI
   const app = express();
 
   app.disable('x-powered-by');
+  const tokens = createTokenService(authConfig);
   app.use(cors({ origin: [clientOrigin] }));
+  app.use('/api/events', eventRoutes(tokens));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_request, response) => {
@@ -20,9 +22,7 @@ function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createI
     response.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
   });
 
-  const tokens = createTokenService(authConfig);
   app.use('/api/auth', authRoutes(tokens, images));
-  app.use('/api/events', eventRoutes(tokens));
   app.use('/api/dashboard', dashboardRoutes(tokens));
   app.use('/api/uploads', uploadRoutes(tokens, images));
 

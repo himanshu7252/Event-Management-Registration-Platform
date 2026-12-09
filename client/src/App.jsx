@@ -10,6 +10,7 @@ import { WorkspaceLoading } from './components/common/WorkspaceStates.jsx';
 import ProtectedRoute from './routes/ProtectedRoute.jsx';
 
 const EventEditorPage = lazy(() => import('./pages/events/EventEditorPage.jsx'));
+const LandingPageEditor = lazy(() => import('./pages/events/LandingPageEditor.jsx'));
 
 function MissingPage() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
           <Route element={<Suspense fallback={<WorkspaceLoading>Loading event editor…</WorkspaceLoading>}><Outlet /></Suspense>}>
             <Route path="events/new" element={<EventEditorPage />} />
             <Route path="events/:eventId/edit" element={<EventEditorPage />} />
+            <Route path="events/:eventId/landing" element={<LandingPageEditor />} />
           </Route>
         </Route>
       </Route>

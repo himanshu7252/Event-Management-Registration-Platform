@@ -1,11 +1,13 @@
-const { Router } = require('express');
+const { Router, json } = require('express');
 const { authenticate } = require('../middleware/authenticate');
 const { validateBody } = require('../middleware/validate-body');
 const { createEventSchema, updateEventSchema } = require('../validators/events');
-const { createEvent, listEvents, getEvent, updateEvent, deleteEvent } = require('../controllers/events');
+const { landingSectionsSchema } = require('../validators/landing-page');
+const { createEvent, listEvents, getEvent, updateEvent, updateLandingSections, deleteEvent } = require('../controllers/events');
 
 function eventRoutes(tokens) {
   const router = Router();
+  const parseEventBody = json({ limit: '100kb' });
 
   router.use((_request, response, next) => {
     response.set('Cache-Control', 'no-store');
@@ -22,11 +24,13 @@ function eventRoutes(tokens) {
 
   router.route('/')
     .get(listEvents)
-    .post(validateBody(createEventSchema), createEvent);
+    .post(parseEventBody, validateBody(createEventSchema), createEvent);
+
+  router.patch('/:id/landing-page', json({ limit: '9mb' }), validateBody(landingSectionsSchema, { nested: true }), updateLandingSections);
 
   router.route('/:id')
     .get(getEvent)
-    .patch(validateBody(updateEventSchema), updateEvent)
+    .patch(parseEventBody, validateBody(updateEventSchema), updateEvent)
     .delete(deleteEvent);
 
   return router;

@@ -185,3 +185,20 @@ from the authenticated organization and a random image ID.
   editor. Existing logos and banners display when the saved record is reopened.
 - Missing Cloudinary configuration returns 503 for valid file uploads. HTTPS
   image URLs can still be saved. A failed provider request returns 502.
+
+
+## Landing page sections
+
+Open an event in the dashboard and choose Landing page. Add, edit, or remove
+sections and use the up and down buttons to set their order. Choose Save
+sections to persist the configuration and see the saved layout. Each section
+can have an image and structured items. The template includes Hero, About,
+Event Schedule, Speakers and Guests, Sponsors, Venue Details, FAQs, and
+Contact Information.
+
+PATCH /api/events/:id/landing-page accepts the revision from GET /api/events/:id
+and an ordered sections array. Section IDs and item IDs stay stable across
+edits. The API validates section types, item structure, image URLs, and
+ownership. It updates only the sections and returns 409 if another write has
+changed the event revision. Reload the event to work from the latest version.
+The template displays descriptions as text.
