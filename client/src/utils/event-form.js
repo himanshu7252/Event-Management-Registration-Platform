@@ -1,4 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
+import { toLocalTime, zonedTime } from './event-time.js';
 import { isHttpsImageUrl } from './images.js';
 
 export const eventSteps = [
@@ -12,10 +13,6 @@ const phonePattern = /^(?=(?:\D*\d){7,15}\D*$)\+?[\d ().-]{7,24}$/;
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 export const timeZones = [...new Set([browserZone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])])];
-
-function toLocalTime(instant, timeZone) {
-  return instant ? Temporal.Instant.from(instant).toZonedDateTimeISO(timeZone).toPlainDateTime().toString() : '';
-}
 
 export function eventFormValues(organization, event) {
   const timeZone = event?.timeZone || browserZone;
@@ -57,15 +54,6 @@ function validUrl(value, protocols) {
   } catch {
     return false;
   }
-}
-
-function zonedTime(value, timeZone, original) {
-  const local = Temporal.PlainDateTime.from(value);
-  if (original) {
-    const saved = Temporal.Instant.from(original).toZonedDateTimeISO(timeZone);
-    if (local.equals(saved.toPlainDateTime())) return saved;
-  }
-  return local.toZonedDateTime(timeZone, { disambiguation: 'reject' });
 }
 
 export function eventSubmission(values, original) {

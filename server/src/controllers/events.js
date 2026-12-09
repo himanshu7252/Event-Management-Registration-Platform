@@ -77,9 +77,13 @@ async function updateEvent(request, response) {
     for (const [field, value] of Object.entries(details || {})) patch[`${group}.${field}`] = value;
   }
 
+  return saveEventConfiguration(response, scope, current, patch);
+}
+
+async function saveEventConfiguration(response, scope, event, settings) {
   const updated = await Event.findOneAndUpdate(
-    { ...scope, status: current.status, __v: current.__v ?? { $exists: false } },
-    { $set: patch, $inc: { __v: 1 } },
+    { ...scope, status: event.status, __v: event.__v ?? { $exists: false } },
+    { $set: settings, $inc: { __v: 1 } },
     { returnDocument: 'after', runValidators: true },
   ).lean();
 
@@ -96,14 +100,7 @@ async function updateEventConfiguration(request, response, settings) {
   }
   if (request.body.revision !== (event.__v ?? 0)) return changedEvent(response);
 
-  const updated = await Event.findOneAndUpdate(
-    { ...scope, status: event.status, __v: event.__v ?? { $exists: false } },
-    { $set: settings, $inc: { __v: 1 } },
-    { returnDocument: 'after', runValidators: true },
-  ).lean();
-
-  if (!updated) return changedEvent(response);
-  return response.json({ event: eventPayload(updated) });
+  return saveEventConfiguration(response, scope, event, settings);
 }
 
 function updateLandingPage(request, response) {
@@ -129,6 +126,55 @@ async function previewRegistrationForm(request, response) {
   return response.status(204).end();
 }
 
+async function updateTickets(request, response) {
+  const scope = ownership(request);
+  const event = await Event.findOne(scope)
+    .select('organizationId status __v registeredCount ticketCategories').lean();
+  if (!event) return missingEvent(response);
+  if (event.status === 'cancelled') {
+    return response.status(409).json({ message: 'Cancelled events cannot be edited.' });
+  }
+  const { revision, ticketCategories, ...settings } = request.body;
+  if (revision !== (event.__v ?? 0)) return changedEvent(response);
+
+  const registrations = await Registration.aggregate([
+    { $match: { eventId: event._id, organizationId: event.organizationId } },
+    { $group: { _id: '$ticketCategoryId', count: { $sum: 1 } } },
+  ]);
+  const booked = new Map(registrations.map(({ _id, count }) => [_id, count]));
+  const current = event.ticketCategories ?? [];
+  for (const { id, registeredCount } of current) {
+    // Preserve booked seats even when legacy records and counters disagree.
+    booked.set(id, Math.max(registeredCount ?? 0, booked.get(id) ?? 0));
+  }
+  const bookedTotal = Math.max(event.registeredCount ?? 0, [...booked.values()].reduce((sum, count) => sum + count, 0));
+
+  const errors = {};
+  if (settings.maxRegistrations < bookedTotal) {
+    errors.maxRegistrations = 'Event capacity must cover the ' + bookedTotal + ' existing registrations.';
+  }
+  const ids = new Set(ticketCategories.map(({ id }) => id));
+  if (current.some(({ id }) => booked.get(id) > 0 && !ids.has(id))) {
+    errors.ticketCategories = 'Categories with existing registrations cannot be removed.';
+  }
+  const nextCategories = ticketCategories.map((category, index) => {
+    const registeredCount = booked.get(category.id) ?? 0;
+    if (category.quantity < registeredCount) {
+      errors['ticketCategories.' + index + '.quantity'] = 'Quantity must cover the ' + registeredCount + ' existing registrations.';
+    }
+    return { ...category, registeredCount };
+  });
+  if (Object.keys(errors).length) {
+    return response.status(409).json({ message: 'Check the ticket settings against existing registrations.', errors });
+  }
+
+  // Reject a booking that changed the counter after this request read the event.
+  const bookingScope = { ...scope, registeredCount: event.registeredCount ?? { $exists: false } };
+  return saveEventConfiguration(response, bookingScope, event, {
+    ...settings, ticketCategories: nextCategories, registeredCount: bookedTotal,
+  });
+}
+
 async function deleteEvent(request, response) {
   const scope = ownership(request);
   const event = await Event.findOne(scope).select('status registeredCount').lean();
@@ -145,5 +191,5 @@ async function deleteEvent(request, response) {
 }
 
 module.exports = {
-  createEvent, listEvents, getEvent, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, deleteEvent,
+  createEvent, listEvents, getEvent, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, updateTickets, deleteEvent,
 };

@@ -79,4 +79,4 @@ const updateEventSchema = eventFields.partial().extend({
   contactInformation: contactInformation.partial().refine(nonempty, 'Provide at least one contact detail.').optional(),
 }).refine(nonempty, 'Provide at least one event field to update.');
 
-module.exports = { createEventSchema, updateEventSchema, eventDetailsErrors };
+module.exports = { createEventSchema, updateEventSchema, eventDetailsErrors, timestamp };

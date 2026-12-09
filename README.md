@@ -241,3 +241,24 @@ values use arrays of option strings, and dates use `YYYY-MM-DD`.
 The organizer preview uses `DynamicFormRenderer`. The same renderer will
 serve the attendee form once publishing is added, and the registration
 endpoint will validate answers using the event's stored configuration.
+
+## Tickets and capacity
+
+Open an event and choose **Tickets & capacity**. Add free ticket categories,
+set each quantity, and set a maximum registration count for the event.
+Categories share the event limit, so their quantities can add up to more than
+that limit. The saved capacity summary caps the remaining seats by both the
+event limit and the tickets left across categories.
+
+The registration window uses the event timezone. Each date is optional.
+Registrations can open at the start time and close at the end time, or when
+either the event limit or available ticket inventory is exhausted. The server
+evaluates this availability on every event detail request. Publishing and
+organizer closure still control whether the window can accept registrations.
+
+`PATCH /api/events/:id/tickets` accepts the current `revision`,
+`maxRegistrations`, `ticketCategories` with stable IDs, names and quantities,
+and the two date fields as ISO timestamps or `null`. The server owns booking
+counts, rejects reductions below existing registrations, and rejects removing
+a category that already has registrations. A stale revision or a booking
+during an edit requires reloading the latest settings.

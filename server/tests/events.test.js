@@ -468,3 +468,127 @@ test('validates preview answers from the saved form or a draft, without storing 
   assert.equal(await Registration.countDocuments({ eventId: event.id }), 0);
   assert.equal((await Event.findById(event.id)).registeredCount, 0);
 });
+
+const ticketSettings = {
+  maxRegistrations: 8,
+  registrationStartDate: '2035-01-02T10:00:00+05:30',
+  registrationEndDate: '2035-01-03T18:00:00+05:30',
+  ticketCategories: [
+    { id: 'general', name: 'General', quantity: 6 },
+    { id: 'student', name: 'Student Pass', quantity: 5 },
+  ],
+};
+
+function editTickets(event, settings = ticketSettings, user) {
+  return request('/' + event.id + '/tickets', { method: 'PATCH', user, body: { revision: event.revision, ...settings } });
+}
+
+test('saves multiple ticket categories and date windows with a shared event limit', async () => {
+  const event = await create(eventDetails('Ticket capacity configuration'));
+  const saved = await editTickets(event);
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.equal(saved.data.event.revision, event.revision + 1);
+  const reread = (await request('/' + event.id)).data.event;
+  assert.deepEqual(reread.ticketCategories, ticketSettings.ticketCategories.map((ticket) => ({ ...ticket, registeredCount: 0 })));
+  assert.equal(reread.registrationStartDate, '2035-01-02T04:30:00.000Z');
+  assert.equal(reread.registrationEndDate, '2035-01-03T12:30:00.000Z');
+  assert.deepEqual(reread.ticketAvailability, {
+    status: 'draft',
+    remainingSeats: 8,
+    categories: [{ id: 'general', remainingSeats: 6 }, { id: 'student', remainingSeats: 5 }],
+  });
+  assert.equal(reread.registrationsOpen, false);
+  assert.equal((await editTickets(event)).status, 409);
+
+  const cleared = await editTickets(reread, { ...ticketSettings, registrationStartDate: null, registrationEndDate: null,
+    ticketCategories: ticketSettings.ticketCategories.slice(1) });
+  assert.equal(cleared.status, 200, JSON.stringify(cleared.data));
+  assert.equal(cleared.data.event.registrationStartDate, null);
+  assert.equal(cleared.data.event.registrationEndDate, null);
+  assert.equal(cleared.data.event.ticketAvailability.remainingSeats, 5);
+});
+
+test('rejects invalid ticket settings, unauthorized writes and cancelled-event edits', async () => {
+  const event = await create(eventDetails('Protected ticket settings'));
+  assert.equal((await editTickets(event, ticketSettings, null)).status, 401);
+  assert.equal((await editTickets(event, ticketSettings, organizationB)).status, 404);
+  const general = ticketSettings.ticketCategories[0];
+  for (const [patch, key] of [
+    [{ maxRegistrations: 0 }, 'maxRegistrations'],
+    [{ maxRegistrations: 2.5 }, 'maxRegistrations'],
+    [{ ticketCategories: [{ ...general, name: ' ' }] }, 'ticketCategories.0.name'],
+    [{ ticketCategories: [{ ...general, quantity: '3' }] }, 'ticketCategories.0.quantity'],
+    [{ ticketCategories: [{ ...general, quantity: -1 }] }, 'ticketCategories.0.quantity'],
+    [{ ticketCategories: [general, general] }, 'ticketCategories'],
+    [{ registrationStartDate: '2035-01-02T10:00:00' }, 'registrationStartDate'],
+    [{ registrationEndDate: '2035-02-29T15:00:00Z' }, 'registrationEndDate'],
+    [{ registrationEndDate: '2035-01-02T04:30:00Z' }, 'registrationEndDate'],
+  ]) {
+    const result = await editTickets(event, { ...ticketSettings, ...patch });
+    assert.equal(result.status, 400, JSON.stringify(result.data));
+    assert.ok(result.data.errors[key], JSON.stringify(result.data));
+  }
+  assert.equal((await editTickets(event, { ...ticketSettings, registeredCount: 1 })).status, 400);
+  assert.equal((await editTickets(event, { ...ticketSettings, ticketCategories: [{ ...general, registeredCount: 1 }] })).status, 400);
+  assert.equal((await request('/' + event.id)).data.event.revision, event.revision);
+  await Event.updateOne({ _id: event.id }, { $set: { status: 'cancelled' } });
+  assert.equal((await editTickets(event)).status, 409);
+});
+
+test('protects saved counters and legacy registration records when editing capacity', async () => {
+  const event = await create(eventDetails('Ticket bookings and capacity'));
+  const result = await editTickets(event);
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  const saved = result.data.event;
+  await Event.updateOne({ _id: event.id, 'ticketCategories.id': 'general' }, {
+    $inc: { registeredCount: 2, 'ticketCategories.$.registeredCount': 2 },
+  });
+  await Registration.create([1, 2].map((index) => ({
+    registrationId: 'legacy-ticket-' + index,
+    eventId: event.id,
+    organizationId: organizationA.id,
+    ticketCategoryId: 'student',
+    ticketCategoryName: 'Student Pass',
+    participantEmail: 'student' + index + '@example.test',
+  })));
+
+  const removal = await editTickets(saved, { ...ticketSettings, ticketCategories: [] });
+  assert.equal(removal.status, 409);
+  assert.ok(removal.data.errors.ticketCategories);
+
+  const [general, student] = ticketSettings.ticketCategories;
+  const tooLow = await editTickets(saved, { ...ticketSettings, maxRegistrations: 3,
+    ticketCategories: [{ ...general, quantity: 1 }, { ...student, quantity: 1 }] });
+  assert.equal(tooLow.status, 409);
+  assert.deepEqual(Object.keys(tooLow.data.errors).sort(), [
+    'maxRegistrations', 'ticketCategories.0.quantity', 'ticketCategories.1.quantity',
+  ]);
+  assert.equal((await request('/' + event.id)).data.event.revision, saved.revision);
+  const safe = await editTickets(saved, { ...ticketSettings, maxRegistrations: 4,
+    ticketCategories: [{ ...general, quantity: 2 }, { ...student, name: 'Students', quantity: 2 }] });
+  assert.equal(safe.status, 200, JSON.stringify(safe.data));
+  assert.equal(safe.data.event.registeredCount, 4);
+  assert.deepEqual(safe.data.event.ticketCategories.map(({ registeredCount }) => registeredCount), [2, 2]);
+  assert.equal(safe.data.event.ticketAvailability.remainingSeats, 0);
+  assert.equal(await Registration.countDocuments({ eventId: event.id, ticketCategoryName: 'Student Pass' }), 2);
+});
+
+test('rejects a ticket edit if a booking changes the counter while the edit is in progress', async (context) => {
+  const event = await create(eventDetails('Concurrent ticket settings'));
+  const result = await editTickets(event);
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  const saved = result.data.event;
+  const aggregate = Registration.aggregate.bind(Registration);
+  context.mock.method(Registration, 'aggregate', async (pipeline) => {
+    const rows = await aggregate(pipeline);
+    await Event.updateOne({ _id: event.id, 'ticketCategories.id': 'general' }, {
+      $inc: { registeredCount: 1, 'ticketCategories.$.registeredCount': 1 },
+    });
+    return rows;
+  });
+  assert.equal((await editTickets(saved, { ...ticketSettings, maxRegistrations: 1 })).status, 409);
+  const latest = (await request('/' + event.id)).data.event;
+  assert.equal(latest.maxRegistrations, 8);
+  assert.equal(latest.registeredCount, 1);
+  assert.equal(latest.ticketCategories[0].registeredCount, 1);
+});

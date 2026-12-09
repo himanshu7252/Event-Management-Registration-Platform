@@ -12,6 +12,7 @@ import ProtectedRoute from './routes/ProtectedRoute.jsx';
 const EventEditorPage = lazy(() => import('./pages/events/EventEditorPage.jsx'));
 const LandingPageEditor = lazy(() => import('./pages/events/LandingPageEditor.jsx'));
 const RegistrationFormEditor = lazy(() => import('./pages/events/RegistrationFormEditor.jsx'));
+const TicketSettingsPage = lazy(() => import('./pages/events/TicketSettingsPage.jsx'));
 
 function MissingPage() {
   return (
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="events/:eventId/edit" element={<EventEditorPage />} />
             <Route path="events/:eventId/landing" element={<LandingPageEditor />} />
             <Route path="events/:eventId/registration-form" element={<RegistrationFormEditor />} />
+            <Route path="events/:eventId/tickets" element={<TicketSettingsPage />} />
           </Route>
         </Route>
       </Route>

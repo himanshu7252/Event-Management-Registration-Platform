@@ -1,22 +1,9 @@
 const { Schema, model } = require('mongoose');
-const { emailPattern, phonePattern, stableId, limitedUniqueIds, integerField, formFieldSchema, formLimits } = require('./fields');
+const { emailPattern, phonePattern, limitedUniqueIds, integerField, formFieldSchema, formLimits } = require('./fields');
 
 const { landingPageSchema } = require('./landing-page');
 
-const embedded = { _id: false };
-
-const ticketCategorySchema = new Schema({
-  id: stableId(),
-  name: { type: String, required: true, trim: true, maxlength: 100 },
-  quantity: integerField(1),
-  registeredCount: {
-    ...integerField(0, 0),
-    validate: {
-      validator(value) { return Number.isSafeInteger(value) && value <= this.quantity; },
-      message: 'Ticket registrations must be an integer within the ticket quantity.',
-    },
-  },
-}, embedded);
+const { ticketCategorySchema, ticketLimits } = require('./ticket-category');
 
 function calendarDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -75,12 +62,15 @@ const eventSchema = new Schema({
   logo: { type: String, trim: true, maxlength: 1000 },
   landingPage: { type: landingPageSchema, default: () => ({}) },
   formFields: { type: [formFieldSchema], validate: limitedUniqueIds(formLimits.fields) },
-  ticketCategories: { type: [ticketCategorySchema], validate: limitedUniqueIds(20) },
+  ticketCategories: { type: [ticketCategorySchema], validate: limitedUniqueIds(ticketLimits.categories) },
   maxRegistrations: integerField(1, 100),
   registeredCount: {
     ...integerField(0, 0),
     validate: {
-      validator(value) { return Number.isSafeInteger(value) && value <= this.maxRegistrations; },
+      validator(value) {
+        const capacity = typeof this.getUpdate === 'function' ? this.get('maxRegistrations') : this.maxRegistrations;
+        return Number.isSafeInteger(value) && value <= capacity;
+      },
       message: 'Event registrations must be an integer within event capacity.',
     },
   },
@@ -88,7 +78,7 @@ const eventSchema = new Schema({
   registrationEndDate: {
     type: Date,
     validate: {
-      validator(value) { return !this.registrationStartDate || value > this.registrationStartDate; },
+      validator(value) { return value == null || !this.registrationStartDate || value > this.registrationStartDate; },
       message: 'Registration must end after it opens.',
     },
   },
