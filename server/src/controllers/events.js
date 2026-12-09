@@ -86,7 +86,7 @@ async function updateEvent(request, response) {
   return response.json({ event: eventPayload(updated) });
 }
 
-async function updateLandingSections(request, response) {
+async function updateLandingPage(request, response) {
   const scope = ownership(request);
   const event = await Event.findOne(scope).select('status __v').lean();
   if (!event) return missingEvent(response);
@@ -94,12 +94,16 @@ async function updateLandingSections(request, response) {
     return response.status(409).json({ message: 'Cancelled events cannot be edited.' });
   }
 
-  const { revision, sections } = request.body;
+  const { revision, theme, ...content } = request.body;
   if (revision !== (event.__v ?? 0)) return changedEvent(response);
 
+  const settings = Object.fromEntries([
+    ...Object.entries(content).map(([field, value]) => ['landingPage.' + field, value]),
+    ...Object.entries(theme || {}).map(([field, value]) => ['landingPage.theme.' + field, value]),
+  ]);
   const updated = await Event.findOneAndUpdate(
     { ...scope, status: event.status, __v: event.__v ?? { $exists: false } },
-    { $set: { 'landingPage.sections': sections }, $inc: { __v: 1 } },
+    { $set: settings, $inc: { __v: 1 } },
     { returnDocument: 'after', runValidators: true },
   ).lean();
 
@@ -122,4 +126,4 @@ async function deleteEvent(request, response) {
   return response.status(204).end();
 }
 
-module.exports = { createEvent, listEvents, getEvent, updateEvent, updateLandingSections, deleteEvent };
+module.exports = { createEvent, listEvents, getEvent, updateEvent, updateLandingPage, deleteEvent };

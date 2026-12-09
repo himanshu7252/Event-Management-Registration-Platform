@@ -2,8 +2,8 @@ const { Router, json } = require('express');
 const { authenticate } = require('../middleware/authenticate');
 const { validateBody } = require('../middleware/validate-body');
 const { createEventSchema, updateEventSchema } = require('../validators/events');
-const { landingSectionsSchema } = require('../validators/landing-page');
-const { createEvent, listEvents, getEvent, updateEvent, updateLandingSections, deleteEvent } = require('../controllers/events');
+const { landingPageUpdateSchema } = require('../validators/landing-page');
+const { createEvent, listEvents, getEvent, updateEvent, updateLandingPage, deleteEvent } = require('../controllers/events');
 
 function eventRoutes(tokens) {
   const router = Router();
@@ -26,7 +26,7 @@ function eventRoutes(tokens) {
     .get(listEvents)
     .post(parseEventBody, validateBody(createEventSchema), createEvent);
 
-  router.patch('/:id/landing-page', json({ limit: '9mb' }), validateBody(landingSectionsSchema, { nested: true }), updateLandingSections);
+  router.patch('/:id/landing-page', json({ limit: '9mb' }), validateBody(landingPageUpdateSchema, { nested: true }), updateLandingPage);
 
   router.route('/:id')
     .get(getEvent)

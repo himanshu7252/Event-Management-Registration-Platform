@@ -1,14 +1,16 @@
-import { ArrowDown, ArrowLeft, ArrowUp, CircleAlert, Layers, LoaderCircle, Plus, Save, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, CircleAlert, LoaderCircle, Plus, Save, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { uploadImage } from '../../api/uploads.js';
-import { WorkspaceEmpty, WorkspaceError, WorkspaceLoading } from '../../components/common/WorkspaceStates.jsx';
+import { WorkspaceError, WorkspaceLoading } from '../../components/common/WorkspaceStates.jsx';
 import { EventStatus } from '../../components/events/EventList.jsx';
 import EventNavigation from '../../components/events/EventNavigation.jsx';
-import LandingSections from '../../components/landing/LandingSections.jsx';
+import LandingAppearance from '../../components/landing/LandingAppearance.jsx';
+import LandingPreview from '../../components/landing/LandingPreview.jsx';
 import SectionEditor from '../../components/landing/SectionEditor.jsx';
 import { useAuth } from '../../context/auth-context.js';
 import { useWorkspaceData } from '../../hooks/useWorkspaceData.js';
+import { appearanceChanges, appearanceErrors, highlightLines, pageAppearance } from '../../utils/landing-appearance.js';
 import { eventSections, newSection, sectionErrors, sectionKinds, sectionLimit } from '../../utils/landing-sections.js';
 import '../../styles/landing-page.css';
 
@@ -43,6 +45,7 @@ function SectionOrder({ sections, selected, onSelect, onMove, onRemove }) {
 function LandingBuilder({ event, path, onReload }) {
   const { request } = useAuth();
   const [saved, setSaved] = useState(event);
+  const [appearance, setAppearance] = useState(() => pageAppearance(event.landingPage));
   const [sections, setSections] = useState(() => eventSections(event));
   const [selected, setSelected] = useState(() => eventSections(event)[0]?.id);
   const [type, setType] = useState('hero');
@@ -57,7 +60,12 @@ function LandingBuilder({ event, path, onReload }) {
   const index = sections.findIndex((section) => section.id === selected);
   const storedSections = eventSections(saved);
   const hasFiles = Object.keys(files).length > 0;
-  const hasChanges = hasFiles || JSON.stringify(sections) !== JSON.stringify(storedSections);
+  const sectionsChanged = hasFiles || JSON.stringify(sections) !== JSON.stringify(storedSections);
+  const appearancePatch = appearanceChanges(appearance, saved.landingPage);
+  const hasChanges = sectionsChanged || Object.keys(appearancePatch).length > 0;
+  const previewPage = {
+    ...saved.landingPage, ...appearance, sections, highlights: highlightLines(appearance.highlights),
+  };
   const readOnly = saved.status === 'cancelled';
 
   function changed() {
@@ -114,7 +122,10 @@ function LandingBuilder({ event, path, onReload }) {
     submission.preventDefault();
     if (operation.current || !hasChanges || readOnly) return;
 
-    const errors = sectionErrors(sections, files);
+    const errors = {
+      ...appearanceErrors(appearance, appearancePatch),
+      ...(sectionsChanged && sectionErrors(sections, files)),
+    };
     if (Object.keys(errors).length) {
       showProblem('Check the highlighted fields and try again.', errors);
       return;
@@ -140,12 +151,15 @@ function LandingBuilder({ event, path, onReload }) {
       uploadingIndex = undefined;
 
       const { event: updated } = await request(path + '/landing-page', {
-        method: 'PATCH', data: { revision: saved.revision ?? 0, sections: outgoing }, signal: controller.signal,
+        method: 'PATCH',
+        data: { revision: saved.revision ?? 0, ...appearancePatch, ...(sectionsChanged && { sections: outgoing }) },
+        signal: controller.signal,
       });
       if (controller.signal.aborted) return;
       setSaved(updated);
       setSections(eventSections(updated));
-      setMessage('Landing page sections saved.');
+      setAppearance(pageAppearance(updated.landingPage));
+      setMessage('Landing page saved.');
     } catch (error) {
       if (controller.signal.aborted) return;
       const response = error.response;
@@ -176,6 +190,8 @@ function LandingBuilder({ event, path, onReload }) {
           )}
           {message && <p className="event-success" role="status">{message}</p>}
           <fieldset className="landing-controls" disabled={pending}>
+            <LandingAppearance value={appearance} errors={problem?.fields || {}}
+              onChange={(patch) => { setAppearance((current) => ({ ...current, ...patch })); changed(); }} />
             <section className="card workspace-panel landing-outline">
               <h2>Page sections</h2>
               <SectionOrder sections={sections} selected={selected} onSelect={setSelected} onMove={moveSection} onRemove={removeSection} />
@@ -198,18 +214,13 @@ function LandingBuilder({ event, path, onReload }) {
             )}
             <button type="submit" className="btn eventflow-button landing-save" disabled={!hasChanges}>
               {pending ? <LoaderCircle size={17} className="session-spinner" aria-hidden="true" /> : <Save size={17} aria-hidden="true" />}
-              {pending ? (hasFiles ? 'Uploading images…' : 'Saving…') : 'Save sections'}
+              {pending ? (hasFiles ? 'Uploading images…' : 'Saving…') : 'Save landing page'}
             </button>
           </fieldset>
         </form>
       )}
 
-      <section className="landing-saved" aria-labelledby="saved-landing-layout">
-        <div className="dashboard-section-heading"><h2 id="saved-landing-layout">Saved page layout</h2></div>
-        {storedSections.length
-          ? <LandingSections event={saved} sections={storedSections} />
-          : <WorkspaceEmpty icon={Layers} title="No saved sections">Saved sections appear here.</WorkspaceEmpty>}
-      </section>
+      <LandingPreview event={saved} page={previewPage} imageFiles={files} />
     </div>
   );
 }

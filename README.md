@@ -187,18 +187,29 @@ from the authenticated organization and a random image ID.
   image URLs can still be saved. A failed provider request returns 502.
 
 
-## Landing page sections
+## Landing page editor
 
-Open an event in the dashboard and choose Landing page. Add, edit, or remove
-sections and use the up and down buttons to set their order. Choose Save
-sections to persist the configuration and see the saved layout. Each section
-can have an image and structured items. The template includes Hero, About,
-Event Schedule, Speakers and Guests, Sponsors, Venue Details, FAQs, and
-Contact Information.
+Open an event in the dashboard and choose **Landing page**. Set the primary,
+background, and text colors with the color pickers or six-digit hex values.
+Choose a font and customize the page heading, description, and highlights.
+Use one line per highlight. A blank page heading falls back to the hero
+section heading or event name.
 
-PATCH /api/events/:id/landing-page accepts the revision from GET /api/events/:id
-and an ordered sections array. Section IDs and item IDs stay stable across
-edits. The API validates section types, item structure, image URLs, and
-ownership. It updates only the sections and returns 409 if another write has
-changed the event revision. Reload the event to work from the latest version.
-The template displays descriptions as text.
+Add, edit, remove, or reorder sections. Available sections include Hero,
+About, Event Schedule, Speakers and Guests, Sponsors, Venue Details, FAQs,
+and Contact Information. Each section supports an image and structured items.
+
+**Live preview** shows unsaved changes. Its Desktop, Tablet, and Mobile
+presets use layouts at 960, 720, and 390 pixels and scale to fit the editor.
+Choose **Save landing page** to persist the changes. The organizer preview
+uses the reusable `LandingPageRenderer` component, which will also serve
+the attendee-facing page when publishing is added.
+
+`PATCH /api/events/:id/landing-page` accepts the revision from
+`GET /api/events/:id` and one or more of `heading`, `description`,
+`highlights`, `theme`, and `sections`. Theme updates can include any of
+`accent`, `background`, `text`, and `font` (`sans`, `serif`, or `mono`).
+The API validates and saves the changes together, preserving settings outside
+the request. Reload the event if a newer revision causes a 409 response.
+Section and item IDs stay stable across edits. Descriptions and highlights
+are displayed as plain text.

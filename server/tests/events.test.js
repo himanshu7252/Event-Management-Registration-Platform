@@ -308,3 +308,61 @@ test('accepts long structured pages above the ordinary request size limit', asyn
   assert.equal(result.status, 200, JSON.stringify(result.data));
   assert.equal(result.data.event.landingPage.sections.length, 24);
 });
+
+test('saves landing appearance and sections together and preserves other settings on a partial update', async () => {
+  const event = await create(eventDetails('Landing theme and content'));
+  await Event.collection.updateOne({ _id: new Types.ObjectId(event.id) }, {
+    $unset: { 'landingPage.theme.text': '' },
+  });
+
+  const update = (revision, settings) => request('/' + event.id + '/landing-page', {
+    method: 'PATCH', body: { revision, ...settings },
+  });
+  const hero = landingSection('hero');
+  const theme = { accent: '#0d6461', background: '#eff9f7', text: '#122d2a', font: 'serif' };
+  const first = await update(event.revision, {
+    theme: { ...theme, accent: '#0D6461' },
+    heading: '  Meet the community  ',
+    description: 'A day of workshops.',
+    highlights: ['  Three tracks ', 'Live demos'],
+    sections: [hero],
+  });
+  assert.equal(first.status, 200, JSON.stringify(first.data));
+  assert.equal(first.data.event.revision, event.revision + 1);
+  assert.equal((await update(event.revision, { theme: { font: 'mono' } })).status, 409);
+
+  const second = await update(first.data.event.revision, { theme: { font: 'mono' }, highlights: [] });
+  assert.equal(second.status, 200, JSON.stringify(second.data));
+  const { landingPage } = (await request('/' + event.id)).data.event;
+  assert.deepEqual(landingPage.theme, { ...theme, font: 'mono' });
+  assert.equal(landingPage.heading, 'Meet the community');
+  assert.equal(landingPage.description, 'A day of workshops.');
+  assert.deepEqual(landingPage.highlights, []);
+  assert.deepEqual(landingPage.sections, [hero]);
+});
+
+test('rejects invalid landing appearance and empty updates without changing the revision', async () => {
+  const event = await create(eventDetails('Invalid landing appearance'));
+  const invalid = [
+    [{ theme: { accent: '#123' } }, 'theme.accent'],
+    [{ theme: { background: 'url(https://example.test/)' } }, 'theme.background'],
+    [{ theme: { text: 'black' } }, 'theme.text'],
+    [{ theme: { font: 'unsupported' } }, 'theme.font'],
+    [{ theme: {} }, 'theme'],
+    [{ highlights: [' '] }, 'highlights.0'],
+    [{ highlights: Array(13).fill('Highlight') }, 'highlights'],
+    [{ heading: 'x'.repeat(151) }, 'heading'],
+  ];
+  for (const [settings, field] of invalid) {
+    const result = await request('/' + event.id + '/landing-page', {
+      method: 'PATCH', body: { revision: event.revision, ...settings },
+    });
+    assert.equal(result.status, 400, JSON.stringify(result.data));
+    assert.ok(result.data.errors[field], JSON.stringify(result.data));
+  }
+  const empty = await request('/' + event.id + '/landing-page', {
+    method: 'PATCH', body: { revision: event.revision },
+  });
+  assert.equal(empty.status, 400);
+  assert.equal((await request('/' + event.id)).data.event.revision, event.revision);
+});
