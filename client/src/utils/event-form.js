@@ -1,4 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
+import { isHttpsImageUrl } from './images.js';
 
 export const eventSteps = [
   { title: 'Event details', fields: ['name', 'category', 'description'] },
@@ -100,7 +101,7 @@ export function eventSubmission(values, original) {
   if (!emailPattern.test(fields.contactEmail)) errors.contactEmail = 'Enter a valid email address.';
   if (fields.contactPhone && !phonePattern.test(fields.contactPhone)) errors.contactPhone = 'Enter a valid phone number.';
   for (const key of ['banner', 'logo']) {
-    if (!validUrl(fields[key], ['https:'])) errors[key] = 'Enter an HTTPS image URL.';
+    if (fields[key] && !isHttpsImageUrl(fields[key])) errors[key] = 'Enter an HTTPS image URL.';
   }
 
   if (Object.keys(errors).length) return { errors };

@@ -49,8 +49,8 @@ export default function AuthProvider({ children }) {
     return () => controller.abort();
   }, [session]);
 
-  async function authenticate(mode, credentials, signal) {
-    const { token, organization } = await submitCredentials(mode, credentials, signal);
+  async function authenticate(mode, credentials, signal, logoFile) {
+    const { token, organization } = await submitCredentials(mode, credentials, signal, logoFile);
     if (signal.aborted) return;
 
     saveToken(token);

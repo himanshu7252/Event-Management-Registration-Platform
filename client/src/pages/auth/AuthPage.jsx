@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CalendarDays, CircleAlert, Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Brand from '../../components/common/Brand.jsx';
+import ImageField from '../../components/common/ImageField.jsx';
 import { useAuth } from '../../context/auth-context.js';
 import { authFormError, readAuthForm } from '../../utils/auth-form.js';
 
@@ -38,19 +39,22 @@ export default function AuthPage({ mode }) {
   const [notice, setNotice] = useState(null);
   const [pending, setPending] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [logoFile, setLogoFile] = useState(null);
+  const [logoUrl, setLogoUrl] = useState('');
   const activeRequest = useRef(null);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
   function focusInvalid(form, fields) {
-    form.elements.namedItem(Object.keys(fields)[0] || '')?.focus();
+    const field = Object.keys(fields)[0];
+    form.elements.namedItem(field === 'logo' && logoFile ? 'logoImage' : field || '')?.focus();
   }
 
   async function submit(event) {
     event.preventDefault();
     if (activeRequest.current) return;
     const form = event.currentTarget;
-    const { data, errors } = readAuthForm(form, registering);
+    const { data, errors } = readAuthForm(form, registering, logoFile);
     setNotice(null);
     if (Object.keys(errors).length) {
       setNotice({ message: 'Check the highlighted fields and try again.', fields: errors });
@@ -62,7 +66,7 @@ export default function AuthPage({ mode }) {
     activeRequest.current = controller;
     setPending(true);
     try {
-      await authenticate(mode, data, controller.signal);
+      await authenticate(mode, data, controller.signal, logoFile);
     } catch (error) {
       if (!controller.signal.aborted) {
         const failure = authFormError(error);
@@ -75,7 +79,7 @@ export default function AuthPage({ mode }) {
   }
 
   function clearFieldError(event) {
-    const { name } = event.target;
+    const name = event.target.name === 'logoImage' ? 'logo' : event.target.name;
     setNotice((current) => {
       if (!current?.fields[name]) return current;
       const fields = { ...current.fields };
@@ -135,7 +139,9 @@ export default function AuthPage({ mode }) {
                 }
               />
               {registering && <>
-                <AuthField label="Logo URL" name="logo" type="url" placeholder="https://…" maxLength={1000} optional error={fields.logo} />
+                <ImageField name="logo" label="Organization logo" urlLabel="Logo URL" file={logoFile} url={logoUrl}
+                  onFileChange={(file) => { setLogoFile(file); if (file) setLogoUrl(''); }}
+                  onUrlChange={setLogoUrl} error={fields.logo} />
                 <AuthField label="Description" name="description" multiline rows={3} maxLength={1200} optional error={fields.description} />
               </>}
               <button className="btn eventflow-button auth-submit" type="submit">

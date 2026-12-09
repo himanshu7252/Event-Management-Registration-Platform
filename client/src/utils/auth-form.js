@@ -1,17 +1,9 @@
+import { imageFileError, isHttpsImageUrl } from './images.js';
+
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^(?=(?:\D*\d){7,15}\D*$)\+?[\d ().-]{7,24}$/;
 
-function validLogo(value) {
-  if (!value) return true;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
-
-export function readAuthForm(form, registering) {
+export function readAuthForm(form, registering, logoFile) {
   const values = Object.fromEntries(new FormData(form));
   const { password } = values;
   const data = registering ? {
@@ -19,7 +11,7 @@ export function readAuthForm(form, registering) {
     email: values.email.trim(),
     phone: values.phone.trim(),
     password,
-    logo: values.logo.trim(),
+    logo: logoFile ? '' : values.logo.trim(),
     description: values.description.trim(),
   } : { email: values.email.trim(), password };
 
@@ -35,7 +27,9 @@ export function readAuthForm(form, registering) {
 
   if (registering) {
     if (!phonePattern.test(data.phone)) errors.phone = 'Enter a valid phone number.';
-    if (!validLogo(data.logo)) errors.logo = 'Enter an HTTPS image URL.';
+    const fileError = imageFileError(logoFile);
+    if (fileError) errors.logo = fileError;
+    else if (data.logo && !isHttpsImageUrl(data.logo)) errors.logo = 'Enter an HTTPS image URL.';
   }
 
   return { data, errors };
@@ -43,6 +37,9 @@ export function readAuthForm(form, registering) {
 
 export function authFormError(error) {
   const response = error.response;
+  if (response?.data?.errors?.logo && [400, 413, 415, 502, 503].includes(response.status)) {
+    return { message: 'Check your organization logo and try again.', fields: response.data.errors };
+  }
   if (response?.status === 409) {
     return { message: 'An account already uses that email.', fields: { email: 'Use a different email or sign in.' } };
   }

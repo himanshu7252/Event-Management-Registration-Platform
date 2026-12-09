@@ -1,6 +1,15 @@
 import { ArrowLeft, ArrowRight, CircleAlert, LoaderCircle, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { uploadImage } from '../../api/uploads.js';
+import { useAuth } from '../../context/auth-context.js';
 import { eventFormError, eventFormValues, eventSteps, eventSubmission, timeZones } from '../../utils/event-form.js';
+import { imageFileError } from '../../utils/images.js';
+import ImageField from '../common/ImageField.jsx';
+
+const eventImages = [
+  { name: 'banner', label: 'Event banner', urlLabel: 'Banner URL', purpose: 'event-banner' },
+  { name: 'logo', label: 'Event logo', urlLabel: 'Logo URL', purpose: 'event-logo' },
+];
 
 function EventField({ values, errors, onChange, name, label, wide = false, optional = false, control = 'input', children, ...props }) {
   const id = `event-${name}`;
@@ -25,7 +34,7 @@ function EventField({ values, errors, onChange, name, label, wide = false, optio
   );
 }
 
-function EventFields({ section, fieldProps }) {
+function EventFields({ section, fieldProps, files, selectFile }) {
   if (section === 0) {
     return (
       <div className="event-field-grid">
@@ -58,13 +67,17 @@ function EventFields({ section, fieldProps }) {
       <EventField {...fieldProps} name="contactEmail" label="Contact email" type="email" maxLength={254} required />
       <EventField {...fieldProps} name="contactPhone" label="Contact phone" type="tel" maxLength={24} optional />
       <EventField {...fieldProps} name="organizerDescription" label="Organizer description" control="textarea" rows={3} maxLength={1000} wide optional />
-      <EventField {...fieldProps} name="banner" label="Banner URL" type="url" maxLength={1000} optional />
-      <EventField {...fieldProps} name="logo" label="Logo URL" type="url" maxLength={1000} optional />
+      {eventImages.map(({ name, label, urlLabel }) => (
+        <ImageField key={name} name={name} label={label} urlLabel={urlLabel}
+          url={fieldProps.values[name]} file={files[name]} error={fieldProps.errors[name]}
+          onFileChange={(file) => selectFile(name, file)} onUrlChange={(url) => fieldProps.onChange(name, url)} />
+      ))}
     </div>
   );
 }
 
 export default function EventForm({ organization, event, initialMessage, onSave, onReload }) {
+  const { request: sendRequest } = useAuth();
   const editing = Boolean(event);
   const readOnly = event?.status === 'cancelled';
   const [values, setValues] = useState(() => eventFormValues(organization, event));
@@ -73,6 +86,7 @@ export default function EventForm({ organization, event, initialMessage, onSave,
   const [problem, setProblem] = useState(null);
   const [savedMessage, setSavedMessage] = useState(initialMessage);
   const [pending, setPending] = useState(false);
+  const [files, setFiles] = useState({});
   const form = useRef(null);
   const lastStep = useRef(0);
   const request = useRef(null);
@@ -89,8 +103,8 @@ export default function EventForm({ organization, event, initialMessage, onSave,
   useEffect(() => {
     if (!problem) return;
     const name = Object.keys(problem.fields).find((key) => form.current?.elements.namedItem(key));
-    if (name) form.current?.elements.namedItem(name)?.focus();
-  }, [problem]);
+    if (name) form.current?.elements.namedItem(files[name] ? `${name}Image` : name)?.focus();
+  }, [problem, files]);
 
   function update(name, value) {
     setValues((current) => ({ ...current, [name]: value }));
@@ -101,6 +115,11 @@ export default function EventForm({ organization, event, initialMessage, onSave,
       delete fields[name];
       return Object.keys(fields).length ? { ...current, fields } : null;
     });
+  }
+
+  function selectFile(name, file) {
+    setFiles((current) => ({ ...current, [name]: file }));
+    if (file) update(name, '');
   }
 
   function showProblem(nextProblem) {
@@ -118,6 +137,10 @@ export default function EventForm({ organization, event, initialMessage, onSave,
     setSavedMessage(null);
 
     const { errors, payload } = eventSubmission(values, original);
+    for (const { name } of eventImages) {
+      const error = imageFileError(files[name]);
+      if (error) errors[name] = error;
+    }
     if (!editing && step < eventSteps.length - 1) {
       const currentErrors = Object.fromEntries(Object.entries(errors).filter(([name]) => eventSteps[step].fields.includes(name)));
       if (Object.keys(currentErrors).length) showProblem({ message: 'Check the highlighted fields.', fields: currentErrors });
@@ -132,14 +155,31 @@ export default function EventForm({ organization, event, initialMessage, onSave,
     const controller = new AbortController();
     request.current = controller;
     setPending(true);
+    let uploadingField;
     try {
+      for (const { name, purpose } of eventImages) {
+        if (!files[name]) continue;
+        uploadingField = name;
+        const url = await uploadImage(sendRequest, files[name], purpose, controller.signal);
+        if (controller.signal.aborted) return;
+        payload[name] = url;
+        setValues((current) => ({ ...current, [name]: url }));
+        setFiles((current) => ({ ...current, [name]: null }));
+      }
+      uploadingField = undefined;
       const saved = await onSave(payload, controller.signal);
       if (controller.signal.aborted || !editing) return;
       setOriginal(saved);
       setValues(eventFormValues(organization, saved));
       setSavedMessage('Event changes saved.');
     } catch (error) {
-      if (!controller.signal.aborted) showProblem(eventFormError(error));
+      if (controller.signal.aborted) return;
+      if (uploadingField) {
+        const detail = error.response?.data?.message || 'Couldn’t upload this image. Try again.';
+        showProblem({ message: 'Check your event images and try again.', fields: { [uploadingField]: detail } });
+      } else {
+        showProblem(eventFormError(error));
+      }
     } finally {
       request.current = null;
       if (!controller.signal.aborted) setPending(false);
@@ -147,6 +187,7 @@ export default function EventForm({ organization, event, initialMessage, onSave,
   }
 
   const fieldProps = { values, errors: problem?.fields || {}, onChange: update };
+  const savingLabel = Object.values(files).some(Boolean) ? 'Uploading images…' : 'Saving…';
 
   return (
     <form className="event-form" onSubmit={submit} ref={form} noValidate aria-busy={pending}>
@@ -172,7 +213,7 @@ export default function EventForm({ organization, event, initialMessage, onSave,
         {(editing ? eventSteps : [eventSteps[step]]).map(({ title }, index) => (
           <section className="card workspace-panel event-form-panel" aria-labelledby={`event-section-${index}`} key={title}>
             <h2 id={`event-section-${index}`} tabIndex={editing ? undefined : -1}>{title}</h2>
-            <EventFields section={editing ? index : step} fieldProps={fieldProps} />
+            <EventFields section={editing ? index : step} fieldProps={fieldProps} files={files} selectFile={selectFile} />
           </section>
         ))}
         {!readOnly && (
@@ -184,7 +225,7 @@ export default function EventForm({ organization, event, initialMessage, onSave,
             <button className="btn eventflow-button" type="submit">
               {pending ? <LoaderCircle size={18} className="session-spinner" aria-hidden="true" />
                 : editing || step === eventSteps.length - 1 ? <Save size={17} aria-hidden="true" /> : null}
-              {pending ? 'Saving…' : editing ? 'Save changes' : step === eventSteps.length - 1 ? 'Create draft' : 'Continue'}
+              {pending ? savingLabel : editing ? 'Save changes' : step === eventSteps.length - 1 ? 'Create draft' : 'Continue'}
               {!editing && step < eventSteps.length - 1 && <ArrowRight size={17} aria-hidden="true" />}
             </button>
           </div>

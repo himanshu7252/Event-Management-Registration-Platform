@@ -3,9 +3,11 @@ const cors = require('cors');
 const { authRoutes } = require('./routes/auth');
 const { eventRoutes } = require('./routes/events');
 const { dashboardRoutes } = require('./routes/dashboard');
+const { uploadRoutes } = require('./routes/uploads');
+const { createImageService, ImageUploadError } = require('./services/image-service');
 const { createTokenService } = require('./services/auth-token');
 
-function createApp({ clientOrigin, isDatabaseReady, authConfig }) {
+function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createImageService(null) }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -19,9 +21,10 @@ function createApp({ clientOrigin, isDatabaseReady, authConfig }) {
   });
 
   const tokens = createTokenService(authConfig);
-  app.use('/api/auth', authRoutes(tokens));
+  app.use('/api/auth', authRoutes(tokens, images));
   app.use('/api/events', eventRoutes(tokens));
   app.use('/api/dashboard', dashboardRoutes(tokens));
+  app.use('/api/uploads', uploadRoutes(tokens, images));
 
   app.use((_request, response) => {
     response.status(404).json({ message: 'This route was not found.' });
@@ -29,6 +32,9 @@ function createApp({ clientOrigin, isDatabaseReady, authConfig }) {
 
   app.use((error, _request, response, next) => {
     if (response.headersSent) return next(error);
+    if (error instanceof ImageUploadError) {
+      return response.status(error.status).json({ message: error.message, errors: { [error.field]: error.message } });
+    }
     if (error.type === 'entity.parse.failed') {
       return response.status(400).json({ message: 'Send a valid JSON request.' });
     }

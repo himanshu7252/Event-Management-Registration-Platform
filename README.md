@@ -90,7 +90,7 @@ keeping registrations in a separate collection for search and pagination.
 
 | Endpoint | Request | Success |
 | --- | --- | --- |
-| POST /api/auth/register | JSON name, email, phone, and password. Logo URL and description are optional | 201 with token and organization |
+| POST /api/auth/register | JSON or multipart name, email, phone, and password. Logo and description are optional | 201 with token and organization |
 | POST /api/auth/login | JSON email and password | 200 with token and organization |
 | GET /api/auth/me | Authorization header with the Bearer token | 200 with the current organization |
 
@@ -158,8 +158,30 @@ three-step wizard. The wizard collects event details, scheduling information,
 and organizer and media details. Date and time inputs are interpreted in the
 selected timezone and saved as UTC instants. During a daylight saving
 transition, choose a local time that occurs once. Only the location field for
-the selected event format is saved. Banner and logo URL fields accept HTTPS
-links while image upload is being built.
+the selected event format is saved. Banner and logo fields accept uploads
+or HTTPS links.
 
 Saving creates a draft and opens its editor. Draft and published events can
 be edited. Cancelled events open in review mode.
+
+
+## Image uploads
+
+Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in
+the backend environment or the ignored server/.env file. Find them in
+Cloudinary Console settings under API Keys. Restart Express after changing
+the local environment. The browser only receives the uploaded HTTPS URL.
+
+Upload one JPG, PNG, or WebP file up to 5 MB. Express checks the declared MIME
+type and the uploaded bytes before sending the file to Cloudinary. Other
+formats, including SVG, are rejected. The server generates storage paths
+from the authenticated organization and a random image ID.
+
+- Signup accepts an optional logoImage file in a multipart form submission.
+  JSON signup with an optional HTTPS logo URL also works.
+- POST /api/uploads/image requires a bearer token and multipart field image.
+  The optional purpose field accepts event-banner, event-logo, or landing-page.
+  A successful upload returns 201 with a URL. Save that URL through the event
+  editor. Existing logos and banners display when the saved record is reopened.
+- Missing Cloudinary configuration returns 503 for valid file uploads. HTTPS
+  image URLs can still be saved. A failed provider request returns 502.

@@ -1,6 +1,8 @@
 const { once } = require('node:events');
 const { createApp } = require('./app');
 const { readAuthConfig, AuthConfigurationError } = require('./config/auth');
+const { createCloudinaryProvider } = require('./services/cloudinary');
+const { createImageService } = require('./services/image-service');
 const { connectDatabase, disconnectDatabase, isDatabaseReady, DatabaseStartupError } = require('./config/database');
 
 class ConfigurationError extends Error {}
@@ -30,7 +32,8 @@ async function start() {
   const authConfig = readAuthConfig();
   await connectDatabase();
 
-  const server = createApp({ clientOrigin, isDatabaseReady, authConfig }).listen(port, host);
+  const images = createImageService(createCloudinaryProvider());
+  const server = createApp({ clientOrigin, isDatabaseReady, authConfig, images }).listen(port, host);
   await once(server, 'listening');
   console.log(`EventFlow API listening on http://${host}:${port} with MongoDB connected.`);
 

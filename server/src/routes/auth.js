@@ -3,11 +3,12 @@ const { rateLimit } = require('express-rate-limit');
 const { createAuthController } = require('../controllers/auth');
 const { authenticate } = require('../middleware/authenticate');
 const { validateBody } = require('../middleware/validate-body');
+const { readImageFile } = require('../middleware/image-upload');
 const { registerSchema, loginSchema } = require('../validators/auth');
 
-function authRoutes(tokens) {
+function authRoutes(tokens, images) {
   const router = Router();
-  const controller = createAuthController(tokens);
+  const controller = createAuthController(tokens, images);
 
   const limitCredentials = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -21,7 +22,7 @@ function authRoutes(tokens) {
     response.set('Cache-Control', 'no-store');
     next();
   });
-  router.post('/register', limitCredentials, validateBody(registerSchema), controller.register);
+  router.post('/register', limitCredentials, readImageFile('logoImage', 'logo'), validateBody(registerSchema), controller.register);
   router.post('/login', limitCredentials, validateBody(loginSchema), controller.login);
   router.get('/me', authenticate(tokens), controller.me);
 

@@ -9,7 +9,7 @@ function profile(organization) {
   return { id, name, email, phone, logo: logo || '', description: description || '' };
 }
 
-function createAuthController(tokenService) {
+function createAuthController(tokenService, images) {
   function authenticated(organization) {
     return { token: tokenService.issue(organization.id), organization: profile(organization) };
   }
@@ -17,12 +17,17 @@ function createAuthController(tokenService) {
   return {
     async register(request, response) {
       const { name, email, phone, password, logo, description } = request.body;
+      if (request.file && await Organization.exists({ email })) {
+        return response.status(409).json({ message: 'An organization already uses that email.' });
+      }
       const passwordHash = await bcrypt.hash(password, passwordCost);
+      const image = request.file ? await images.upload(request.file, { purpose: 'organization-logo', field: 'logo' }) : null;
       let organization;
       try {
-        organization = await Organization.create({ name, email, phone, passwordHash, logo, description });
+        organization = await Organization.create({ name, email, phone, passwordHash, logo: image?.url || logo, description });
       } catch (error) {
         if (error.code === 11000) {
+          await images.discard(image);
           return response.status(409).json({ message: 'An organization already uses that email.' });
         }
         throw error;
