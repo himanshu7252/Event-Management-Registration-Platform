@@ -6,6 +6,7 @@ export default function EventNavigation({ eventId }) {
     <nav className="event-settings-nav" aria-label="Event settings">
       <NavLink to={`${base}/edit`} end>Event details</NavLink>
       <NavLink to={`${base}/landing`} end>Landing page</NavLink>
+      <NavLink to={`${base}/registration-form`} end>Registration form</NavLink>
     </nav>
   );
 }

@@ -213,3 +213,31 @@ The API validates and saves the changes together, preserving settings outside
 the request. Reload the event if a newer revision causes a 409 response.
 Section and item IDs stay stable across edits. Descriptions and highlights
 are displayed as plain text.
+
+## Registration form builder
+
+Open an event and choose **Registration form**. Add a short text, long text,
+email, phone, number, dropdown, radio, checkbox, or date field. Edit its label,
+select whether it is required, and add a placeholder where the control supports
+one. For dropdowns and radio groups, participants select one option. Checkbox
+groups allow multiple selections, and a required group needs at least one.
+Add up to 40 custom fields with up to 30 options per choice field.
+
+Every form includes a required confirmation email for future registration
+receipts. Custom email fields can collect a separate address. Use **Live
+preview** and **Test answers** to try saved or unsaved settings with sample data.
+Choose **Save registration form** to persist field settings. Preview tests
+validate the input on the server without storing answers or reserving seats.
+
+The owner-only `PATCH /api/events/:id/registration-form` accepts the event
+`revision` and the ordered `formFields` array. Existing field IDs remain
+stable when edited, and a stale revision returns 409. The owner-only
+`POST /api/events/:id/registration-form/preview` accepts `participantEmail`
+and an `answers` array of `{ fieldId, value }` objects. It uses the saved form
+unless a validated draft `formFields` array is included. It returns 204 on
+success or 400 with validation errors. Numbers use JSON numbers, checkbox
+values use arrays of option strings, and dates use `YYYY-MM-DD`.
+
+The organizer preview uses `DynamicFormRenderer`. The same renderer will
+serve the attendee form once publishing is added, and the registration
+endpoint will validate answers using the event's stored configuration.

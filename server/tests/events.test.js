@@ -366,3 +366,105 @@ test('rejects invalid landing appearance and empty updates without changing the 
   assert.equal(empty.status, 400);
   assert.equal((await request('/' + event.id)).data.event.revision, event.revision);
 });
+
+const registrationFields = [
+  { id: 'name', label: 'Full name', type: 'text', required: true, placeholder: 'Your name', options: [] },
+  { id: 'bio', label: 'Biography', type: 'textarea', required: false, placeholder: '', options: [] },
+  { id: 'other-email', label: 'Work email', type: 'email', required: false, placeholder: '', options: [] },
+  { id: 'phone', label: 'Phone', type: 'phone', required: false, placeholder: '', options: [] },
+  { id: 'experience', label: 'Experience', type: 'number', required: false, placeholder: '', options: [] },
+  { id: 'track', label: 'Track', type: 'dropdown', required: false, placeholder: '', options: ['Web', 'Design'] },
+  { id: 'meal', label: 'Meal', type: 'radio', required: false, placeholder: '', options: ['Vegetarian', 'Standard'] },
+  { id: 'sessions', label: 'Sessions', type: 'checkbox', required: true, placeholder: '', options: ['Talk', 'Workshop'] },
+  { id: 'arrival', label: 'Arrival date', type: 'date', required: false, placeholder: '', options: [] },
+];
+
+function editRegistrationForm(event, formFields, user) {
+  return request('/' + event.id + '/registration-form', { method: 'PATCH', user, body: { revision: event.revision, formFields } });
+}
+
+function testRegistrationForm(event, submission, user) {
+  return request('/' + event.id + '/registration-form/preview', { method: 'POST', user, body: submission });
+}
+
+test('saves all registration field types, stable IDs, required flags, options and removals', async () => {
+  const event = await create(eventDetails('Registration form configuration'));
+  const saved = await editRegistrationForm(event, registrationFields);
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.equal(saved.data.event.revision, event.revision + 1);
+  assert.deepEqual(saved.data.event.formFields, registrationFields);
+
+  const fields = registrationFields.slice(1).map((field) => field.id === 'track'
+    ? { ...field, label: 'Preferred track', required: true, options: ['Web', 'Mobile'], placeholder: 'Select a track' }
+    : field);
+  const updated = await editRegistrationForm(saved.data.event, fields);
+  assert.equal(updated.status, 200, JSON.stringify(updated.data));
+  assert.deepEqual((await request('/' + event.id)).data.event.formFields, fields);
+  assert.deepEqual(updated.data.event.landingPage, event.landingPage);
+  assert.equal((await editRegistrationForm(event, [])).status, 409);
+  assert.equal((await editRegistrationForm(updated.data.event, [])).status, 200);
+  assert.deepEqual((await request('/' + event.id)).data.event.formFields, []);
+});
+
+test('rejects invalid form configurations, unauthorized access and cancelled-event edits', async () => {
+  const event = await create(eventDetails('Protected registration configuration'));
+  const submission = { participantEmail: 'participant@example.test', answers: [] };
+  for (const [user, status] of [[null, 401], [organizationB, 404]]) {
+    assert.equal((await editRegistrationForm(event, registrationFields, user)).status, status);
+    assert.equal((await testRegistrationForm(event, submission, user)).status, status);
+  }
+  const invalid = [
+    [[{ ...registrationFields[0], label: '  ' }], 'formFields.0.label'],
+    [[{ ...registrationFields[0], type: 'file' }], 'formFields.0.type'],
+    [[{ ...registrationFields[0], options: ['Unexpected'] }], 'formFields.0.options'],
+    [[{ ...registrationFields[5], options: [] }], 'formFields.0.options'],
+    [[{ ...registrationFields[5], options: ['Web', ' web '] }], 'formFields.0.options'],
+    [[registrationFields[0], registrationFields[0]], 'formFields'],
+  ];
+  for (const [fields, key] of invalid) {
+    const result = await editRegistrationForm(event, fields);
+    assert.equal(result.status, 400, JSON.stringify(result.data));
+    assert.ok(result.data.errors[key], JSON.stringify(result.data));
+  }
+  assert.equal((await request('/' + event.id)).data.event.revision, event.revision);
+  await Event.updateOne({ _id: event.id }, { $set: { status: 'cancelled' } });
+  assert.equal((await editRegistrationForm(event, registrationFields)).status, 409);
+});
+
+test('validates preview answers from the saved form or a draft, without storing submissions', async () => {
+  const event = await create(eventDetails('Registration answers preview'));
+  const makeAnswers = (values) => Object.entries(values).map(([fieldId, value]) => ({ fieldId, value }));
+  const valid = {
+    participantEmail: '  Participant@Example.test  ',
+    answers: makeAnswers({
+      name: 'Alex', bio: 'A curious participant.', 'other-email': 'alex@example.com', phone: '+91 98765 43210',
+      experience: 0, track: 'Design', meal: 'Vegetarian', sessions: ['Talk', 'Workshop'], arrival: '2028-02-29',
+    }),
+  };
+  assert.equal((await testRegistrationForm(event, { ...valid, formFields: registrationFields })).status, 204);
+  assert.deepEqual((await request('/' + event.id)).data.event.formFields, []);
+  assert.equal((await editRegistrationForm(event, registrationFields)).status, 200);
+  assert.equal((await testRegistrationForm(event, valid)).status, 204);
+
+  const invalid = await testRegistrationForm(event, {
+    participantEmail: 'missing-domain',
+    answers: makeAnswers({
+      name: '  ', bio: 'x'.repeat(5001), 'other-email': 'not-an-email', phone: '12', experience: '0',
+      track: 'Unavailable', meal: false, sessions: ['Talk', 'Talk'], arrival: '2027-02-29', unknown: 'extra',
+    }),
+  });
+  assert.equal(invalid.status, 400, JSON.stringify(invalid.data));
+  assert.deepEqual(Object.keys(invalid.data.errors).sort(),
+    ['participantEmail', 'answers', ...registrationFields.map(({ id }) => 'answer.' + id)].sort());
+  const missing = await testRegistrationForm(event, { answers: [{ fieldId: 'sessions', value: [] }] });
+  assert.deepEqual(Object.keys(missing.data.errors).sort(), ['answer.name', 'answer.sessions', 'participantEmail']);
+  const duplicate = await testRegistrationForm(event, { ...valid, answers: [...valid.answers, valid.answers[0]] });
+  assert.equal(duplicate.status, 400);
+  assert.ok(duplicate.data.errors.answers);
+  const invalidChoice = await testRegistrationForm(event, {
+    ...valid, answers: makeAnswers({ name: 'Alex', sessions: ['Unavailable'] }),
+  });
+  assert.ok(invalidChoice.data.errors['answer.sessions']);
+  assert.equal(await Registration.countDocuments({ eventId: event.id }), 0);
+  assert.equal((await Event.findById(event.id)).registeredCount, 0);
+});

@@ -1,5 +1,5 @@
 const { Schema, model } = require('mongoose');
-const { emailPattern, phonePattern, stableId, limitedUniqueIds, integerField, formFieldSchema } = require('./fields');
+const { emailPattern, phonePattern, stableId, limitedUniqueIds, integerField, formFieldSchema, formLimits } = require('./fields');
 
 const { landingPageSchema } = require('./landing-page');
 
@@ -74,7 +74,7 @@ const eventSchema = new Schema({
   banner: { type: String, trim: true, maxlength: 1000 },
   logo: { type: String, trim: true, maxlength: 1000 },
   landingPage: { type: landingPageSchema, default: () => ({}) },
-  formFields: { type: [formFieldSchema], validate: limitedUniqueIds(40) },
+  formFields: { type: [formFieldSchema], validate: limitedUniqueIds(formLimits.fields) },
   ticketCategories: { type: [ticketCategorySchema], validate: limitedUniqueIds(20) },
   maxRegistrations: integerField(1, 100),
   registeredCount: {

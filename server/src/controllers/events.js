@@ -2,6 +2,7 @@ const { randomBytes } = require('node:crypto');
 const Event = require('../models/event');
 const Registration = require('../models/registration');
 const { eventDetailsErrors } = require('../validators/events');
+const { validateRegistrationAnswers } = require('../validators/registration-form');
 
 const { eventPayload, eventSummaryFields } = require('../utils/event-response');
 
@@ -86,21 +87,15 @@ async function updateEvent(request, response) {
   return response.json({ event: eventPayload(updated) });
 }
 
-async function updateLandingPage(request, response) {
+async function updateEventConfiguration(request, response, settings) {
   const scope = ownership(request);
   const event = await Event.findOne(scope).select('status __v').lean();
   if (!event) return missingEvent(response);
   if (event.status === 'cancelled') {
     return response.status(409).json({ message: 'Cancelled events cannot be edited.' });
   }
+  if (request.body.revision !== (event.__v ?? 0)) return changedEvent(response);
 
-  const { revision, theme, ...content } = request.body;
-  if (revision !== (event.__v ?? 0)) return changedEvent(response);
-
-  const settings = Object.fromEntries([
-    ...Object.entries(content).map(([field, value]) => ['landingPage.' + field, value]),
-    ...Object.entries(theme || {}).map(([field, value]) => ['landingPage.theme.' + field, value]),
-  ]);
   const updated = await Event.findOneAndUpdate(
     { ...scope, status: event.status, __v: event.__v ?? { $exists: false } },
     { $set: settings, $inc: { __v: 1 } },
@@ -109,6 +104,29 @@ async function updateLandingPage(request, response) {
 
   if (!updated) return changedEvent(response);
   return response.json({ event: eventPayload(updated) });
+}
+
+function updateLandingPage(request, response) {
+  const { revision: _revision, theme, ...content } = request.body;
+  const settings = Object.fromEntries([
+    ...Object.entries(content).map(([field, value]) => ['landingPage.' + field, value]),
+    ...Object.entries(theme || {}).map(([field, value]) => ['landingPage.theme.' + field, value]),
+  ]);
+  return updateEventConfiguration(request, response, settings);
+}
+
+function updateRegistrationForm(request, response) {
+  return updateEventConfiguration(request, response, { formFields: request.body.formFields });
+}
+
+async function previewRegistrationForm(request, response) {
+  const event = await Event.findOne(ownership(request)).select('formFields').lean();
+  if (!event) return missingEvent(response);
+
+  const { formFields, ...submission } = request.body;
+  const { errors } = validateRegistrationAnswers(formFields ?? event.formFields ?? [], submission);
+  if (Object.keys(errors).length) return invalidEventDetails(response, errors);
+  return response.status(204).end();
 }
 
 async function deleteEvent(request, response) {
@@ -126,4 +144,6 @@ async function deleteEvent(request, response) {
   return response.status(204).end();
 }
 
-module.exports = { createEvent, listEvents, getEvent, updateEvent, updateLandingPage, deleteEvent };
+module.exports = {
+  createEvent, listEvents, getEvent, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, deleteEvent,
+};

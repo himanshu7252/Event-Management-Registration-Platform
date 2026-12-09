@@ -1,0 +1,14 @@
+.dynamic-form { display: grid; gap: .85rem; min-width: 0; }
+.dynamic-form .form-label { overflow-wrap: anywhere; }
+.dynamic-choices { display: grid; gap: .35rem; }
+.dynamic-choices legend { float: none; width: auto; }
+.dynamic-choice {
+  display: flex;
+  gap: .45rem;
+  align-items: baseline;
+  min-width: 0;
+}
+.dynamic-choice input { flex: none; }
+.dynamic-choice label { overflow-wrap: anywhere; }
+.dynamic-choice input:checked { border-color: var(--purple); background-color: var(--purple); }
+.dynamic-submit { justify-self: start; }

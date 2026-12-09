@@ -22,25 +22,33 @@ function integerField(minimum, defaultValue) {
   return { type: Number, min: minimum, validate: Number.isSafeInteger, default: defaultValue, required: true };
 }
 
-const optionsTypes = new Set(['dropdown', 'radio', 'checkbox']);
+const formFieldTypes = ['text', 'textarea', 'email', 'phone', 'number', 'dropdown', 'radio', 'checkbox', 'date'];
+const choiceFieldTypes = new Set(['dropdown', 'radio', 'checkbox']);
+const formLimits = { fields: 40, label: 100, placeholder: 150, options: 30, option: 100, shortText: 250, longText: 5000 };
+const choiceOptionsMessage = 'Choice fields need 1 to 30 distinct, nonempty options. Other types cannot have options.';
+
+function validFormOptions(type, options) {
+  if (!choiceFieldTypes.has(type)) return options.length === 0;
+  const normalized = options.map((value) => value?.trim().toLowerCase());
+  return options.length > 0 && options.length <= formLimits.options && normalized.every(Boolean)
+    && new Set(normalized).size === normalized.length;
+}
 const formFieldSchema = new Schema({
   id: stableId(),
-  label: { type: String, required: true, trim: true, maxlength: 100 },
-  type: { type: String, required: true, enum: ['text', 'textarea', 'email', 'phone', 'number', 'dropdown', 'radio', 'checkbox', 'date'] },
+  label: { type: String, required: true, trim: true, maxlength: formLimits.label },
+  type: { type: String, required: true, enum: formFieldTypes },
   required: { type: Boolean, default: false },
-  placeholder: { type: String, trim: true, maxlength: 150 },
+  placeholder: { type: String, trim: true, maxlength: formLimits.placeholder },
   options: {
-    type: [{ type: String, trim: true, required: true, maxlength: 100 }],
+    type: [{ type: String, trim: true, required: true, maxlength: formLimits.option }],
     validate: {
-      validator(values) {
-        if (!optionsTypes.has(this.type)) return values.length === 0;
-        const normalized = values.map((value) => value?.trim().toLowerCase());
-        return values.length > 0 && values.length <= 30 && normalized.every(Boolean)
-          && new Set(normalized).size === normalized.length;
-      },
-      message: 'Choice fields need 1 to 30 distinct, nonempty options. Other types cannot have options.',
+      validator(values) { return validFormOptions(this.type, values); },
+      message: choiceOptionsMessage,
     },
   },
 }, { _id: false });
 
-module.exports = { emailPattern, phonePattern, stableId, limitedUniqueIds, integerField, formFieldSchema };
+module.exports = {
+  emailPattern, phonePattern, stableId, limitedUniqueIds, integerField, formFieldSchema,
+  formFieldTypes, formLimits, validFormOptions, choiceOptionsMessage,
+};
