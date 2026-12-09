@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getCurrentOrganization, submitCredentials } from '../api/auth.js';
+import { authorizedRequest } from '../api/client.js';
 import { AuthContext } from './auth-context.js';
 
 const tokenKey = 'eventflow.accessToken';
@@ -56,6 +57,21 @@ export default function AuthProvider({ children }) {
     setSession({ status: 'authenticated', token, organization });
   }
 
+  const request = useCallback(async (path, options = {}) => {
+    const { token, status } = session;
+    if (status !== 'authenticated') throw new Error('Sign in to continue.');
+
+    try {
+      return await authorizedRequest(token, path, options);
+    } catch (error) {
+      if (error.response?.status === 401 && !options.signal?.aborted) {
+        if (readToken() === token) saveToken(null);
+        setSession((current) => current === session ? guest : current);
+      }
+      throw error;
+    }
+  }, [session]);
+
   function signOut() {
     saveToken(null);
     setSession(guest);
@@ -68,7 +84,7 @@ export default function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ status: session.status, organization: session.organization, authenticate, signOut, retry }}>
+    <AuthContext.Provider value={{ status: session.status, organization: session.organization, request, authenticate, signOut, retry }}>
       {children}
     </AuthContext.Provider>
   );

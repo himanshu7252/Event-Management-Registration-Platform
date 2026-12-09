@@ -82,6 +82,16 @@ test('registers with HTTP 201 and saves a bcrypt hash without exposing it', asyn
   assert.equal(claims.passwordHash, undefined);
 });
 
+test('accepts a blank signup logo and returns a field error for an invalid logo URL', async () => {
+  const valid = await request('/register', { body: { ...details, email: 'no-logo@example.test', logo: '' } });
+  assert.equal(valid.status, 201);
+  assert.equal(valid.data.organization.logo, '');
+
+  const invalid = await request('/register', { body: { ...details, email: 'bad-logo@example.test', logo: 'not a URL' } });
+  assert.equal(invalid.status, 400);
+  assert.ok(invalid.data.errors.logo);
+});
+
 test('returns HTTP 409 for a normalized duplicate and concurrent signups', async () => {
   assert.equal((await request('/register', { body: { ...details, email: 'organizer@EXAMPLE.test' } })).status, 409);
 

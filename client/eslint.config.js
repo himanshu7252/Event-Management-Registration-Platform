@@ -6,7 +6,7 @@ export default [
   { ignores: ['dist/'] },
   {
     ...js.configs.recommended,
-    files: ['*.js'],
+    files: ['*.js', 'tests/**/*.js'],
     languageOptions: { globals: globals.node },
   },
   {

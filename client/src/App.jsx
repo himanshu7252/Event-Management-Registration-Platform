@@ -1,10 +1,15 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { Link, Outlet, Route, Routes } from 'react-router-dom';
 import DashboardLayout from './components/layout/DashboardLayout.jsx';
 import ApiStatus from './pages/ApiStatus.jsx';
 import HomePage from './pages/HomePage.jsx';
 import AuthPage from './pages/auth/AuthPage.jsx';
 import DashboardPage from './pages/dashboard/DashboardPage.jsx';
+import EventsPage from './pages/events/EventsPage.jsx';
+import { WorkspaceLoading } from './components/common/WorkspaceStates.jsx';
 import ProtectedRoute from './routes/ProtectedRoute.jsx';
+
+const EventEditorPage = lazy(() => import('./pages/events/EventEditorPage.jsx'));
 
 function MissingPage() {
   return (
@@ -27,6 +32,11 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="events" element={<EventsPage />} />
+          <Route element={<Suspense fallback={<WorkspaceLoading>Loading event editor…</WorkspaceLoading>}><Outlet /></Suspense>}>
+            <Route path="events/new" element={<EventEditorPage />} />
+            <Route path="events/:eventId/edit" element={<EventEditorPage />} />
+          </Route>
         </Route>
       </Route>
       <Route path="*" element={<MissingPage />} />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LayoutDashboard, LogOut } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, LogOut, Plus } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import Brand from '../common/Brand.jsx';
 import { useAuth } from '../../context/auth-context.js';
@@ -19,6 +19,8 @@ export default function DashboardLayout() {
         <Brand to="/dashboard" />
         <nav className="workspace-nav" aria-label="Workspace navigation">
           <NavLink to="/dashboard" end><LayoutDashboard size={19} aria-hidden="true" /> Overview</NavLink>
+          <NavLink to="/dashboard/events" end><CalendarDays size={19} aria-hidden="true" /> Events</NavLink>
+          <NavLink to="/dashboard/events/new"><Plus size={19} aria-hidden="true" /> Create event</NavLink>
         </nav>
         <div className="workspace-account">
           <div className="workspace-identity">

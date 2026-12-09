@@ -52,11 +52,12 @@ server/.env and VITE_API_URL in client/.env.local to match.
 ## Verify
 
     npm test --prefix server
+    npm test --prefix client
     npm run lint --prefix client
     npm run build --prefix client
 
 The server tests cover API health, CORS, model validation, authentication,
-and event access. Integration tests launch isolated MongoDB processes and run without
+event access, and dashboard statistics. Integration tests launch isolated MongoDB processes and run without
 Atlas credentials. Their first run may download a MongoDB test binary.
 The server connects to MongoDB and ensures the model indexes exist before
 listening. The health endpoint returns 200 while connected and 503 if the
@@ -142,3 +143,23 @@ Malformed IDs and invalid details return 400. Unknown events and events owned
 by another organization return 404. Concurrent edits can return 409. Refresh
 the event and retry the edit in that case. Deleting a published, cancelled, or
 registered event returns 409 so existing registration data is preserved.
+
+
+## Workspace dashboard and event editor
+
+The dashboard at /dashboard requests GET /api/dashboard/stats with the
+organization's bearer token. An active event is published and has not ended.
+Upcoming events include unfinished drafts and published events. The endpoint
+returns up to five upcoming events, five past events, and five recent
+registrations, each scoped to the organization.
+
+Open Events to see the full event list or select Create event to open the
+three-step wizard. The wizard collects event details, scheduling information,
+and organizer and media details. Date and time inputs are interpreted in the
+selected timezone and saved as UTC instants. During a daylight saving
+transition, choose a local time that occurs once. Only the location field for
+the selected event format is saved. Banner and logo URL fields accept HTTPS
+links while image upload is being built.
+
+Saving creates a draft and opens its editor. Draft and published events can
+be edited. Cancelled events open in review mode.

@@ -5,3 +5,12 @@ export const api = axios.create({
   timeout: 5000,
   allowAbsoluteUrls: false,
 });
+
+export async function authorizedRequest(token, path, options) {
+  const { data } = await api.request({
+    ...options,
+    url: path,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data;
+}

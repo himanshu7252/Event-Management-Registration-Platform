@@ -1,4 +1,4 @@
-import { api } from './client.js';
+import { api, authorizedRequest } from './client.js';
 
 export async function submitCredentials(mode, credentials, signal) {
   const endpoint = mode === 'register' ? '/auth/register' : '/auth/login';
@@ -10,10 +10,7 @@ export async function submitCredentials(mode, credentials, signal) {
 }
 
 export async function getCurrentOrganization(token, signal) {
-  const { data } = await api.get('/auth/me', {
-    signal,
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const data = await authorizedRequest(token, '/auth/me', { signal });
   if (!data?.organization?.id) throw new Error('Organization response was incomplete.');
   return data.organization;
 }

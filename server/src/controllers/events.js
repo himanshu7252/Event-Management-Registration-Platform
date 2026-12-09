@@ -3,15 +3,10 @@ const Event = require('../models/event');
 const Registration = require('../models/registration');
 const { eventDetailsErrors } = require('../validators/events');
 
-const listFields = 'name slug category date startTime endTime timeZone eventMode venue status registrationsOpen registeredCount maxRegistrations banner logo updatedAt createdAt';
+const { eventPayload, eventSummaryFields } = require('../utils/event-response');
 
 function ownership(request) {
   return { _id: request.params.id, organizationId: request.user.id };
-}
-
-function eventPayload(event) {
-  const { _id, __v: _version, ...details } = event;
-  return { id: String(_id), ...details };
 }
 
 function missingEvent(response) {
@@ -54,7 +49,7 @@ async function createEvent(request, response) {
 }
 
 async function listEvents(request, response) {
-  const events = await Event.find({ organizationId: request.user.id }).select(listFields)
+  const events = await Event.find({ organizationId: request.user.id }).select(eventSummaryFields)
     .sort({ startTime: 1, _id: 1 }).lean();
   return response.json({ events: events.map(eventPayload) });
 }
