@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
+const { randomBytes } = require('node:crypto');
 const { after, before, test } = require('node:test');
 const { createApp } = require('../src/app');
 
@@ -9,7 +10,9 @@ let baseUrl;
 let databaseReady = true;
 
 before(async () => {
-  server = createApp({ clientOrigin, isDatabaseReady: () => databaseReady }).listen(0, '127.0.0.1');
+  server = createApp({
+    clientOrigin, isDatabaseReady: () => databaseReady, authConfig: { secret: randomBytes(32), expiresIn: 60 },
+  }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });

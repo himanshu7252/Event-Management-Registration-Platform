@@ -1,5 +1,6 @@
 const { once } = require('node:events');
 const { createApp } = require('./app');
+const { readAuthConfig, AuthConfigurationError } = require('./config/auth');
 const { connectDatabase, disconnectDatabase, isDatabaseReady, DatabaseStartupError } = require('./config/database');
 
 class ConfigurationError extends Error {}
@@ -26,9 +27,10 @@ async function start() {
 
   const clientOrigin = readClientOrigin(process.env.CLIENT_URL ?? 'http://localhost:5173');
   const host = process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1';
+  const authConfig = readAuthConfig();
   await connectDatabase();
 
-  const server = createApp({ clientOrigin, isDatabaseReady }).listen(port, host);
+  const server = createApp({ clientOrigin, isDatabaseReady, authConfig }).listen(port, host);
   await once(server, 'listening');
   console.log(`EventFlow API listening on http://${host}:${port} with MongoDB connected.`);
 
@@ -52,7 +54,7 @@ async function start() {
 }
 
 start().catch(async (error) => {
-  if (error instanceof ConfigurationError || error instanceof DatabaseStartupError) {
+  if (error instanceof ConfigurationError || error instanceof AuthConfigurationError || error instanceof DatabaseStartupError) {
     console.error(error.message);
   } else if (error.code === 'EADDRINUSE') {
     console.error('The API port is already in use. Set PORT in server/.env.');

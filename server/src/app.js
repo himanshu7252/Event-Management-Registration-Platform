@@ -1,7 +1,8 @@
 const express = require('express');
 const cors = require('cors');
+const { authRoutes } = require('./routes/auth');
 
-function createApp({ clientOrigin, isDatabaseReady }) {
+function createApp({ clientOrigin, isDatabaseReady, authConfig }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -13,6 +14,8 @@ function createApp({ clientOrigin, isDatabaseReady }) {
     const ready = isDatabaseReady();
     response.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
   });
+
+  app.use('/api/auth', authRoutes(authConfig));
 
   app.use((_request, response) => {
     response.status(404).json({ message: 'This route was not found.' });

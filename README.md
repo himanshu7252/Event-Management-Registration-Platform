@@ -32,6 +32,10 @@ default database is eventflow. Set MONGO_DB_NAME to select another database.
 Add your current network IP to the Atlas project IP access list and use a
 database user with read/write access to the selected database.
 
+Set JWT_SECRET in server/.env to a separate, cryptographically random value
+generated from at least 32 bytes. Keep it in the backend environment. JWT_EXPIRES_IN
+defaults to 1h and also accepts durations such as 30m or a number of seconds.
+
 Start Express and Vite in separate terminals from the repository root.
 
     npm run dev --prefix server
@@ -51,8 +55,9 @@ server/.env and VITE_API_URL in client/.env.local to match.
     npm run lint --prefix client
     npm run build --prefix client
 
-The server tests cover API health, CORS, invalid requests, and the model
-schemas. Tests use in-memory documents and can run without Atlas credentials.
+The server tests cover API health, CORS, model validation, and authentication.
+Authentication tests launch an isolated MongoDB process and can run without
+Atlas credentials. Their first run may download a MongoDB test binary.
 The server connects to MongoDB and ensures the model indexes exist before
 listening. The health endpoint returns 200 while connected and 503 if the
 connection drops after startup.
@@ -78,3 +83,22 @@ placeholder values. The VITE_API_URL value is public frontend configuration.
 
 MongoDB stores each event's variable configuration alongside the event while
 keeping registrations in a separate collection for search and pagination.
+
+
+## Organization authentication API
+
+| Endpoint | Request | Success |
+| --- | --- | --- |
+| POST /api/auth/register | JSON name, email, phone, and password. Logo URL and description are optional | 201 with token and organization |
+| POST /api/auth/login | JSON email and password | 200 with token and organization |
+| GET /api/auth/me | Authorization header with the Bearer token | 200 with the current organization |
+
+Signup requires at least 10 password characters within bcrypt's 72-byte limit.
+Duplicate normalized emails return 409 and invalid fields return 400 with a
+field error map. Incorrect credentials and invalid or expired tokens return
+401. Signup and login share a limit of 25 requests per client IP per 15 minutes.
+
+Tokens carry the organization ID as their subject. Protected requests verify
+the signature, issuer, audience, and expiry, then load the active organization
+from MongoDB. New tokens expire after one hour by default. The next milestone
+adds the browser login and registration forms and client-side logout.
