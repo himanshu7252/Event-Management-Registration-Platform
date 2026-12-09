@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 
-function createApp({ clientOrigin }) {
+function createApp({ clientOrigin, isDatabaseReady }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -10,7 +10,8 @@ function createApp({ clientOrigin }) {
 
   app.get('/api/health', (_request, response) => {
     response.set('Cache-Control', 'no-store');
-    response.json({ status: 'ok' });
+    const ready = isDatabaseReady();
+    response.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
   });
 
   app.use((_request, response) => {

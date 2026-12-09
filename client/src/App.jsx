@@ -25,8 +25,8 @@ function ApiStatus() {
 
   const messages = {
     loading: ['Checking API…', 'Waiting for the Express server to respond.'],
-    ok: ['API connected', 'The Express health endpoint is responding.'],
-    error: ['API unavailable', 'Check that the Express server is running, then try again.'],
+    ok: ['API connected', 'Express can connect to MongoDB.'],
+    error: ['API unavailable', 'Check that Express is running and connected to MongoDB, then try again.'],
   };
 
   return (

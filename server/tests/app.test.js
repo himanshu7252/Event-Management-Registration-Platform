@@ -6,9 +6,10 @@ const { createApp } = require('../src/app');
 const clientOrigin = 'http://localhost:5173';
 let server;
 let baseUrl;
+let databaseReady = true;
 
 before(async () => {
-  server = createApp({ clientOrigin }).listen(0, '127.0.0.1');
+  server = createApp({ clientOrigin, isDatabaseReady: () => databaseReady }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -47,4 +48,15 @@ test('returns a JSON 404 for an unknown route', async () => {
   const response = await fetch(`${baseUrl}/api/unknown`);
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { message: 'This route was not found.' });
+});
+
+test('returns 503 while the database is unavailable', async () => {
+  databaseReady = false;
+  try {
+    const response = await fetch(`${baseUrl}/api/health`);
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { status: 'unavailable' });
+  } finally {
+    databaseReady = true;
+  }
 });

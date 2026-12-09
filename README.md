@@ -27,6 +27,11 @@ the local environment files on first setup.
     cp server/.env.example server/.env
     cp client/.env.example client/.env.local
 
+Set MONGO_URI in server/.env to your MongoDB Atlas connection string. The
+default database is eventflow. Set MONGO_DB_NAME to select another database.
+Add your current network IP to the Atlas project IP access list and use a
+database user with read/write access to the selected database.
+
 Start Express and Vite in separate terminals from the repository root.
 
     npm run dev --prefix server
@@ -46,9 +51,30 @@ server/.env and VITE_API_URL in client/.env.local to match.
     npm run lint --prefix client
     npm run build --prefix client
 
-The server tests cover the health response, the allowed browser origin,
-malformed JSON, and unknown routes. The health endpoint checks that Express
-is responding. MongoDB and authentication are scheduled for later steps.
+The server tests cover API health, CORS, invalid requests, and the model
+schemas. Tests use in-memory documents and can run without Atlas credentials.
+The server connects to MongoDB and ensures the model indexes exist before
+listening. The health endpoint returns 200 while connected and 503 if the
+connection drops after startup.
 
 Keep credentials in local environment files. Commit only example files with
 placeholder values. The VITE_API_URL value is public frontend configuration.
+
+
+## Database design
+
+- **Organizations** use a unique, normalized email for login. Mongoose excludes
+  the bcrypt password hash from normal queries and model serialization.
+- **Events** reference their owning organization and use a unique public slug.
+  Each event embeds its landing page, form fields, and ticket categories so the
+  editor can load the configuration together. Stable IDs connect edits and
+  submissions to the same item. Event timestamps are stored as UTC instants;
+  the calendar date and IANA timezone record the organizer's intended date.
+- **Registrations** reference their event and owning organization and have a
+  unique registration ID. Each keeps the submitted answers, the ticket category
+  name, and the original form configuration so later edits preserve historical
+  labels. Indexes support organization and event lists, date and ticket
+  filters, and lookups by attendee name, email, and phone.
+
+MongoDB stores each event's variable configuration alongside the event while
+keeping registrations in a separate collection for search and pagination.
