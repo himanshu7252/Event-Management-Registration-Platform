@@ -1,0 +1,64 @@
+body {
+  min-height: 100vh;
+  background: #f8f7fc;
+  color: #221b34;
+}
+
+.eventflow-shell {
+  max-width: 44rem;
+  padding: clamp(3rem, 12vh, 7rem) 1.25rem 2rem;
+}
+
+.eventflow-title {
+  font-size: clamp(3rem, 9vw, 5.25rem);
+  font-weight: 750;
+  letter-spacing: -0.065em;
+}
+
+.eventflow-description,
+.status-description {
+  color: #5d556e;
+}
+
+.eventflow-description {
+  font-size: 1.125rem;
+  margin-bottom: 2rem;
+}
+
+.eventflow-card {
+  border-color: #e7dff2;
+  border-radius: 1rem;
+  box-shadow: 0 0.5rem 2rem #2c145807;
+}
+
+.eventflow-card .card-body {
+  padding: clamp(1rem, 4vw, 1.6rem);
+}
+
+.eventflow-button {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #5439ad;
+  --bs-btn-border-color: #5439ad;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #402782;
+  --bs-btn-hover-border-color: #402782;
+  --bs-btn-focus-shadow-rgb: 84, 57, 173;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #5439ad;
+}
+
+.status-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  flex: 0 0 0.6rem;
+  border-radius: 50%;
+  background: #7255c4;
+}
+
+.status-dot-ok {
+  background: #18804b;
+}
+
+.status-dot-error {
+  background: #b03049;
+}
