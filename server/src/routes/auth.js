@@ -3,12 +3,10 @@ const { rateLimit } = require('express-rate-limit');
 const { createAuthController } = require('../controllers/auth');
 const { authenticate } = require('../middleware/authenticate');
 const { validateBody } = require('../middleware/validate-body');
-const { createTokenService } = require('../services/auth-token');
 const { registerSchema, loginSchema } = require('../validators/auth');
 
-function authRoutes(authConfig) {
+function authRoutes(tokens) {
   const router = Router();
-  const tokens = createTokenService(authConfig);
   const controller = createAuthController(tokens);
 
   const limitCredentials = rateLimit({

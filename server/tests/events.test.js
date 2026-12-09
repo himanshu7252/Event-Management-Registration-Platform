@@ -1,0 +1,215 @@
+const assert = require('node:assert/strict');
+const { randomBytes } = require('node:crypto');
+const { once } = require('node:events');
+const { after, before, test } = require('node:test');
+const { Types } = require('mongoose');
+const { MongoMemoryServer } = require('mongodb-memory-server-core');
+const { createApp } = require('../src/app');
+const { connectDatabase, disconnectDatabase, isDatabaseReady } = require('../src/config/database');
+const Event = require('../src/models/event');
+const Organization = require('../src/models/organization');
+const Registration = require('../src/models/registration');
+const { createTokenService } = require('../src/services/auth-token');
+
+const authConfig = { secret: randomBytes(32), expiresIn: 3600 };
+const tokens = createTokenService(authConfig);
+let mongo;
+let server;
+let endpoint;
+let organizationA;
+let organizationB;
+
+function eventDetails(name, fields = {}) {
+  return {
+    name,
+    description: 'An in-person design workshop.',
+    category: 'Workshop',
+    date: '2027-01-12',
+    startTime: '2027-01-12T03:30:00+05:30',
+    endTime: '2027-01-12T05:30:00+05:30',
+    timeZone: 'Asia/Kolkata',
+    eventMode: 'offline',
+    venue: 'Studio Hall',
+    organizerDetails: { name: 'Studio Example', description: 'An independent studio.' },
+    contactInformation: { email: 'EVENTS@example.test', phone: '+91 98765 43210' },
+    logo: 'https://images.example.test/logo.png',
+    ...fields,
+  };
+}
+
+async function request(path = '', { method = 'GET', user = organizationA, body } = {}) {
+  const response = await fetch(endpoint + path, {
+    method,
+    headers: {
+      ...(user && { Authorization: `Bearer ${tokens.issue(user.id)}` }),
+      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: response.status, headers: response.headers, data: response.status === 204 ? null : await response.json() };
+}
+
+async function create(details, user = organizationA) {
+  const response = await request('', { method: 'POST', user, body: details });
+  assert.equal(response.status, 201, JSON.stringify(response.data));
+  assert.equal(response.headers.get('Location'), `/api/events/${response.data.event.id}`);
+  return response.data.event;
+}
+
+before(async () => {
+  mongo = await MongoMemoryServer.create();
+  await connectDatabase({ uri: mongo.getUri(), dbName: 'eventflow_events_test' });
+  const accounts = ['first', 'second'].map((name) => ({
+    name, email: `${name}@example.test`, phone: '+91 98765 43210',
+    passwordHash: '$2b$12$' + 'a'.repeat(53),
+  }));
+  [organizationA, organizationB] = await Organization.create(accounts);
+  server = createApp({ clientOrigin: 'http://localhost:5173', isDatabaseReady, authConfig }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  endpoint = `http://127.0.0.1:${server.address().port}/api/events`;
+}, { timeout: 120000 });
+
+after(async () => {
+  if (server) await new Promise((resolve) => server.close(resolve));
+  try {
+    await disconnectDatabase();
+  } finally {
+    if (mongo) await mongo.stop();
+  }
+});
+
+test('requires authentication for every event operation', async () => {
+  const path = '/' + new Types.ObjectId();
+  for (const [method, url] of [['GET', ''], ['POST', ''], ['GET', path], ['PATCH', path], ['DELETE', path]]) {
+    const response = await request(url, { method, user: null });
+    assert.equal(response.status, 401);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  }
+});
+
+test('creates draft events with a stable slug and reads only the organization’s own events', async () => {
+  const owned = await create(eventDetails('Café Design 2027!'));
+  const other = await create(eventDetails('Independent event'), organizationB);
+  assert.equal(owned.organizationId, organizationA.id);
+  assert.equal(owned.slug, 'cafe-design-2027');
+  assert.equal(owned.status, 'draft');
+  assert.equal(owned.registrationsOpen, false);
+  assert.equal(owned.startTime, '2027-01-11T22:00:00.000Z');
+  assert.equal(owned.contactInformation.email, 'events@example.test');
+  const event = await request('/' + owned.id);
+  assert.equal(event.status, 200);
+  assert.deepEqual(event.data.event, owned);
+
+  const ownList = await request(`?organizationId=${organizationB.id}`);
+  assert.deepEqual(ownList.data.events.map(({ id }) => id), [owned.id]);
+  const otherList = await request('', { user: organizationB });
+  assert.deepEqual(otherList.data.events.map(({ id }) => id), [other.id]);
+  assert.equal(ownList.data.events[0].landingPage, undefined);
+  assert.equal((await request('/' + owned.id, { user: organizationB })).status, 404);
+  assert.equal((await request('/' + owned.id, { method: 'PATCH', user: organizationB, body: { name: 'Intruder edit' } })).status, 404);
+  assert.equal((await request('/' + owned.id, { method: 'DELETE', user: organizationB })).status, 404);
+  assert.equal((await request('/' + owned.id)).data.event.name, owned.name);
+});
+
+test('creates unique slugs for simultaneous requests with the same title', async () => {
+  const [one, two] = await Promise.all([
+    create(eventDetails('Same event title')),
+    create(eventDetails('Same event title'), organizationB),
+  ]);
+  const slugs = [one.slug, two.slug].sort();
+  assert.equal(slugs[0], 'same-event-title');
+  assert.match(slugs[1], /^same-event-title-[a-f\d]{12}$/);
+});
+
+test('patches nested contact details without replacing siblings and preserves the original slug', async () => {
+  const original = await create(eventDetails('Original event name'));
+  const path = '/' + original.id;
+  const updated = await request(path, {
+    method: 'PATCH',
+    body: { name: 'Renamed event', organizerDetails: { description: 'A new description.' }, contactInformation: { phone: '' } },
+  });
+  assert.equal(updated.status, 200, JSON.stringify(updated.data));
+  assert.equal(updated.data.event.name, 'Renamed event');
+  assert.equal(updated.data.event.slug, original.slug);
+  assert.equal(updated.data.event.organizerDetails.name, original.organizerDetails.name);
+  assert.equal(updated.data.event.organizerDetails.description, 'A new description.');
+  assert.equal(updated.data.event.contactInformation.email, original.contactInformation.email);
+  assert.equal(updated.data.event.contactInformation.phone, '');
+
+  const missingLink = await request(path, { method: 'PATCH', body: { eventMode: 'online' } });
+  assert.equal(missingLink.status, 400);
+  assert.ok(missingLink.data.errors.onlineMeetingUrl);
+  const online = await request(path, {
+    method: 'PATCH', body: { eventMode: 'online', onlineMeetingUrl: 'https://meet.example.test/workshop' },
+  });
+  assert.equal(online.status, 200, JSON.stringify(online.data));
+  assert.equal(online.data.event.eventMode, 'online');
+});
+
+test('rejects invalid data and prevents changes to ownership, publishing and capacity fields', async () => {
+  const invalidDetails = [
+    [{ date: '2027-02-29' }, 'date'],
+    [{ timeZone: 'No/Such_Zone' }, 'timeZone'],
+    [{ date: '2027-01-11' }, 'date'],
+    [{ startTime: '2027-01-12T03:30:00' }, 'startTime'],
+    [{ endTime: '2027-01-12T03:00:00+05:30' }, 'endTime'],
+    [{ venue: '' }, 'venue'],
+    [{ eventMode: 'online', onlineMeetingUrl: 'https://user:pass@meet.example.test' }, 'onlineMeetingUrl'],
+    [{ banner: 'https:images.example.test/banner.png' }, 'banner'],
+  ];
+  for (const [fields, errorField] of invalidDetails) {
+    const response = await request('', { method: 'POST', body: eventDetails('Invalid event', fields) });
+    assert.equal(response.status, 400);
+    assert.ok(response.data.errors[errorField], JSON.stringify(response.data));
+  }
+  const owned = await create(eventDetails('Allowlisted edits'));
+  for (const fields of [ { organizationId: organizationB.id }, { registrationsOpen: true }, { status: 'published' }, { registeredCount: 5 }, { slug: 'forced-slug' } ]) {
+    assert.equal((await request('', { method: 'POST', body: eventDetails('Invalid field', fields) })).status, 400);
+    assert.equal((await request('/' + owned.id, { method: 'PATCH', body: fields })).status, 400);
+  }
+  assert.equal((await request('/' + owned.id, { method: 'PATCH', body: {} })).status, 400);
+
+  for (const method of ['GET', 'PATCH', 'DELETE']) {
+    const options = { method, ...(method === 'PATCH' && { body: { name: 'Updated title' } }) };
+    assert.equal((await request('/not-an-event-id', options)).status, 400);
+    assert.equal((await request('/' + new Types.ObjectId(), options)).status, 404);
+  }
+});
+
+test('keeps the date and time window valid under concurrent edits', async () => {
+  const event = await create(eventDetails('Concurrent schedule edits'));
+  const path = '/' + event.id;
+  const [start, end] = await Promise.all([
+    request(path, { method: 'PATCH', body: { startTime: '2027-01-12T05:00:00+05:30' } }),
+    request(path, { method: 'PATCH', body: { endTime: '2027-01-12T04:00:00+05:30' } }),
+  ]);
+  assert.equal([start.status, end.status].filter((code) => code === 200).length, 1, JSON.stringify([start.data, end.data]));
+  const rejected = start.status === 200 ? end : start;
+  assert.ok([400, 409].includes(rejected.status));
+  const afterUpdate = (await request(path)).data.event;
+  assert.ok(new Date(afterUpdate.endTime) > new Date(afterUpdate.startTime));
+});
+
+test('deletes only unregistered drafts and keeps registration data intact', async () => {
+  const draft = await create(eventDetails('Safe to delete'));
+  const published = await create(eventDetails('Published event'));
+  const cancelled = await create(eventDetails('Cancelled event'));
+  const withCount = await create(eventDetails('Draft with registered count'));
+  const withRecord = await create(eventDetails('Draft with registration record'));
+  await Event.updateOne({ _id: published.id }, { $set: { status: 'published' } });
+  await Event.updateOne({ _id: cancelled.id }, { $set: { status: 'cancelled' } });
+  await Event.updateOne({ _id: withCount.id }, { $set: { registeredCount: 1 } });
+  await Registration.create({
+    eventId: withRecord.id, organizationId: organizationA.id, registrationId: 'EF-fixture',
+    ticketCategoryId: 'general', ticketCategoryName: 'General', participantEmail: 'attendee@example.test',
+  });
+
+  for (const event of [published, cancelled, withCount, withRecord]) {
+    assert.equal((await request('/' + event.id, { method: 'DELETE' })).status, 409);
+    assert.equal((await request('/' + event.id)).status, 200);
+  }
+  assert.equal((await request('/' + cancelled.id, { method: 'PATCH', body: { name: 'No longer editable' } })).status, 409);
+  assert.equal(await Registration.countDocuments({ eventId: withRecord.id }), 1);
+  assert.equal((await request('/' + draft.id, { method: 'DELETE' })).status, 204);
+  assert.equal((await request('/' + draft.id)).status, 404);
+});

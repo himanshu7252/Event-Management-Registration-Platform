@@ -55,8 +55,8 @@ server/.env and VITE_API_URL in client/.env.local to match.
     npm run lint --prefix client
     npm run build --prefix client
 
-The server tests cover API health, CORS, model validation, and authentication.
-Authentication tests launch an isolated MongoDB process and can run without
+The server tests cover API health, CORS, model validation, authentication,
+and event access. Integration tests launch isolated MongoDB processes and run without
 Atlas credentials. Their first run may download a MongoDB test binary.
 The server connects to MongoDB and ensures the model indexes exist before
 listening. The health endpoint returns 200 while connected and 503 if the
@@ -111,3 +111,34 @@ the user retry the session check.
 Sign out clears the token for the current tab and returns to sign-in.
 An issued token remains valid until it expires, provided the organization
 stays active.
+
+
+## Organizer event API
+
+All routes in this table require an Authorization header with a Bearer token.
+The API uses the organization in the token to scope database queries.
+
+| Endpoint | Result |
+| --- | --- |
+| POST /api/events | Creates a draft and returns 201 with its event details |
+| GET /api/events | Returns summaries of the current organization's events, ordered by start time |
+| GET /api/events/:id | Returns one event and its configuration |
+| PATCH /api/events/:id | Updates submitted event details and returns the updated event |
+| DELETE /api/events/:id | Deletes an unregistered draft and returns 204 |
+
+Creating an event requires name, description, category, date, startTime,
+endTime, eventMode, organizerDetails.name, and contactInformation.email.
+Provide venue for an offline event or onlineMeetingUrl for an online event.
+Banner and logo URLs are optional HTTPS links. Set timeZone to an IANA timezone
+such as Asia/Kolkata. It defaults to UTC. Send date as YYYY-MM-DD and both
+timestamps in ISO 8601 format with an explicit offset or Z. The event date
+must match the start date in the event timezone. Events can end the next day.
+
+PATCH accepts partial details, including individual organizer and contact
+fields. Slugs stay stable after a rename. Only the server assigns the event's
+owner, slug, publication status, and registration counts.
+
+Malformed IDs and invalid details return 400. Unknown events and events owned
+by another organization return 404. Concurrent edits can return 409. Refresh
+the event and retry the edit in that case. Deleting a published, cancelled, or
+registered event returns 409 so existing registration data is preserved.
