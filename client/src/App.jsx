@@ -9,6 +9,7 @@ import EventsPage from './pages/events/EventsPage.jsx';
 import { WorkspaceLoading } from './components/common/WorkspaceStates.jsx';
 import ProtectedRoute from './routes/ProtectedRoute.jsx';
 
+const EventParticipantsPage = lazy(() => import('./pages/events/EventParticipantsPage.jsx'));
 const EventManagementPage = lazy(() => import('./pages/events/EventManagementPage.jsx'));
 const EventEditorPage = lazy(() => import('./pages/events/EventEditorPage.jsx'));
 const LandingPageEditor = lazy(() => import('./pages/events/LandingPageEditor.jsx'));
@@ -54,6 +55,7 @@ export default function App() {
             <Route path="events/:eventId/registration-form" element={<RegistrationFormEditor />} />
             <Route path="events/:eventId/tickets" element={<TicketSettingsPage />} />
             <Route path="events/:eventId/publishing" element={<EventPublishingPage />} />
+            <Route path="events/:eventId/participants/:participantId?" element={<EventParticipantsPage />} />
           </Route>
         </Route>
       </Route>

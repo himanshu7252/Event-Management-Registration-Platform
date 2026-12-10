@@ -1,6 +1,7 @@
 const { Router, json } = require('express');
 const { authenticate } = require('../middleware/authenticate');
 const { validateBody } = require('../middleware/validate-body');
+const { listParticipants, getParticipant, exportParticipants } = require('../controllers/participants');
 const { createEventSchema, updateEventSchema } = require('../validators/events');
 const { publicationRevisionSchema } = require('../validators/publication');
 const { updateTicketsSchema } = require('../validators/tickets');
@@ -39,6 +40,9 @@ function eventRoutes(tokens) {
     validateBody(registrationFormPreviewSchema, { nested: true }), previewRegistrationForm);
 
   router.get('/:id/management', getEventManagement);
+  router.get('/:id/participants', listParticipants);
+  router.get('/:id/participants/export', exportParticipants);
+  router.get('/:id/participants/:participantId', getParticipant);
 
   router.patch('/:id/tickets', parseEventBody, validateBody(updateTicketsSchema, { nested: true }), updateTickets);
 

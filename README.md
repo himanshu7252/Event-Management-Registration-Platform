@@ -355,3 +355,24 @@ statistics. `POST /api/events/:id/cancel` accepts the current `revision`.
 `DELETE /api/events/:id` accepts an optional `revision` and checks both stored
 counts and saved bookings before deleting the draft. The dashboard supplies
 the revision for both actions.
+
+## Participants and CSV export
+
+Open an event and choose **Participants**. Search by participant name,
+confirmation email, or phone number, and apply optional ticket and date
+filters. Date filters use the event timezone and include both selected
+calendar dates. Select **View** to see a participant’s registration details
+and answers under the labels saved at registration time.
+
+**Export CSV** downloads all participants that match the applied filters,
+across every page. Renamed or removed fields keep their historical columns.
+Checkbox answers are encoded as JSON arrays inside cells, and exported
+timestamps use UTC. The export quotes CSV cells and prefixes formula-like
+text with an apostrophe to protect spreadsheet openings.
+[OWASP CSV injection guidance](https://community.owasp.org/attacks/CSV_Injection)
+
+The participant list, detail page, and export are available only to the
+event’s organization. The owner-only `GET /api/events/:id/participants`
+endpoint supports `search`, `ticketCategoryId`, `from` and `before` as timestamp
+bounds, plus `page` and `limit`. The detail endpoint appends the participant
+record ID, and `/export` uses the same filters without pagination.

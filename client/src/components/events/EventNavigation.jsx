@@ -10,6 +10,7 @@ export default function EventNavigation({ eventId }) {
       <NavLink to={`${base}/registration-form`} end>Registration form</NavLink>
       <NavLink to={`${base}/tickets`} end>Tickets &amp; capacity</NavLink>
       <NavLink to={`${base}/publishing`} end>Publishing</NavLink>
+      <NavLink to={`${base}/participants`}>Participants</NavLink>
     </nav>
   );
 }
