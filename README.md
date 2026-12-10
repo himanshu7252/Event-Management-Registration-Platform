@@ -1,8 +1,30 @@
 # EventFlow
 
 EventFlow is a MERN platform for organizations to publish events, accept free
-registrations, and manage their participant lists. The project is being built
-in small, tested commits for the hiring assignment.
+registrations, and manage their participant lists. It implements the nine
+core modules in the Addon Shareware hiring assignment.
+
+[Local setup](#run-locally) · [Demo credentials](#reviewer-demo-account) ·
+[Database model](#database-design) · [API reference](docs/api.md) ·
+[Acceptance tests](docs/test-cases.md) · [Deployment](docs/deployment.md) ·
+[Demo walkthrough](docs/demo-walkthrough.md)
+
+## Stack and architecture
+
+| Tool | Why it is used |
+| --- | --- |
+| React, Vite, React Router, Bootstrap | Component-based editors, fast builds, direct routes, and responsive layouts |
+| Node.js and Express | A single JSON API with route-level validation, ownership checks, and streaming CSV export |
+| MongoDB Atlas and Mongoose | Embedded variable event configuration, indexed registration records, and transactions for booking |
+| Zod, bcrypt, JWT, Helmet | Request validation, password hashing, short-lived organizer sessions, and defensive HTTP headers |
+| Cloudinary, Nodemailer, Mailtrap Sandbox | Managed media storage and testable confirmation delivery |
+
+The browser calls Express through Axios. Organizer routes verify the bearer
+token and scope records to the active organization. The public API returns
+published page data and processes sign-up without requiring a participant
+account. The booking service atomically reserves inventory and stores answers
+in MongoDB. Email is attempted after the commit, and uploaded images live in
+Cloudinary.
 
 ## Environment
 
@@ -49,6 +71,39 @@ CLIENT_URL=http://localhost:5174 in server/.env. Restart both processes and
 open http://localhost:5174. If you change the API port, update PORT in
 server/.env and VITE_API_URL in client/.env.local to match.
 
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `MONGO_URI` | MongoDB Atlas or a local replica-set URI |
+| `MONGO_DB_NAME` | Database name, default `eventflow` |
+| `JWT_SECRET` | Private signing secret with at least 32 random bytes |
+| `JWT_EXPIRES_IN` | Session lifetime, default `1h` |
+| `CLIENT_URL` | Exact frontend origin for CORS and confirmation links |
+| `NODE_ENV`, `PORT` | Server mode and listener port |
+| `TRUST_PROXY_HOPS` | Number of trusted reverse-proxy hops, default `0` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Server-side image upload settings |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | Server-side confirmation email settings |
+| `VITE_API_URL` | Public API base URL including `/api` |
+| `DEV_PORT` | Vite development port |
+
+## Reviewer demo account
+
+With the API stopped, seed a separate demo database on your configured local
+replica set or Atlas cluster. The seed is repeatable and includes one published
+event, one draft, and two test registrations. It is available in development
+with an isolated database name ending in `_demo`.
+
+```bash
+MONGO_DB_NAME=eventflow_demo npm run seed:demo --prefix server
+MONGO_DB_NAME=eventflow_demo npm run dev --prefix server
+```
+
+Use `organizer@example.test` with password `DemoFlow!2026` in this local
+demo database. Start the client with the usual command, then open
+**Events → Manage → Participants** to see the sample records. These are
+disposable demo credentials.
+
 ## Verify
 
     npm test --prefix server
@@ -69,6 +124,42 @@ placeholder values. The VITE_API_URL value is public frontend configuration.
 
 
 ## Database design
+
+```mermaid
+erDiagram
+    ORGANIZATION ||--o{ EVENT : owns
+    ORGANIZATION ||--o{ REGISTRATION : manages
+    EVENT ||--o{ REGISTRATION : receives
+    EVENT ||--o{ TICKET_CATEGORY : embeds
+    EVENT ||--o{ FORM_FIELD : embeds
+    EVENT ||--|| LANDING_PAGE : embeds
+    TICKET_CATEGORY ||--o{ REGISTRATION : selected_as
+    REGISTRATION ||--o{ ANSWER : stores
+    ORGANIZATION {
+        ObjectId id PK
+        string email UK
+        string passwordHash
+        boolean isActive
+    }
+    EVENT {
+        ObjectId id PK
+        ObjectId organizationId FK
+        string slug UK
+        string status
+        int maxRegistrations
+        int registeredCount
+    }
+    REGISTRATION {
+        ObjectId id PK
+        ObjectId eventId FK
+        ObjectId organizationId FK
+        string registrationId UK
+        string ticketCategoryId
+        string emailStatus
+        object formSnapshot
+    }
+```
+
 
 - **Organizations** use a unique, normalized email for login. Mongoose excludes
   the bcrypt password hash from normal queries and model serialization.
@@ -376,3 +467,26 @@ event’s organization. The owner-only `GET /api/events/:id/participants`
 endpoint supports `search`, `ticketCategoryId`, `from` and `before` as timestamp
 bounds, plus `page` and `limit`. The detail endpoint appends the participant
 record ID, and `/export` uses the same filters without pagination.
+
+
+## Completion and assumptions
+
+- Completed the organization account and dashboard, event wizard and media,
+  landing builder, dynamic form builder, tickets and capacity, publishing,
+  participant registration and confirmation, event management, participant
+  search, and CSV export.
+- Registrations are free. The confirmation email is required, and participants
+  register without accounts. The overall cap is shared across ticket categories.
+- Cancellation preserves bookings. Permanent deletion is limited to
+  unregistered drafts. Dates on organizer pages use the event timezone.
+- Bonus features were skipped, including the platform admin panel, QR tickets,
+  drag-and-drop, extra templates, file-upload fields, and charts.
+
+## Known limitations
+
+- Mailtrap Sandbox captures emails for review. Without SMTP settings, email
+  status remains pending and the registration receipt remains available.
+- Rate limits are held in memory by each API process. A multi-instance
+  deployment needs a shared rate-limit store.
+- Render and Vercel files are prepared. Hosted smoke checks require deployed
+  services. See the [deployment guide](docs/deployment.md).
