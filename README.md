@@ -262,3 +262,25 @@ and the two date fields as ISO timestamps or `null`. The server owns booking
 counts, rejects reductions below existing registrations, and rejects removing
 a category that already has registrations. A stale revision or a booking
 during an edit requires reloading the latest settings.
+
+## Publishing an event
+
+Complete the event details and add at least one ticket category. In
+**Publishing**, choose **Publish event**. **Copy public URL** copies the link
+using the frontend's current origin. Open it in a private browser window to
+view the saved landing page, registration form, ticket categories, and remaining
+seats as an attendee. Each event keeps its original slug when it is renamed.
+
+**Close registrations** keeps the event page public and closes its form.
+**Unpublish event** returns it to draft and removes public access. The
+registration schedule and seat limits also determine availability.
+Attendee submissions will be enabled in the participant registration step.
+
+Use `GET /api/public/events/:slug` for the anonymous read API.
+The owner-only endpoints `POST /api/events/:id/publish`, `/unpublish`, and
+`/close-registrations` accept the current event `revision`. The public response
+includes contact details when the landing page has a Contact section.
+Online meeting URLs stay in the organizer workspace.
+
+When deploying the frontend, configure the static host to serve
+`index.html` for client-side routes such as `/event/:slug`.

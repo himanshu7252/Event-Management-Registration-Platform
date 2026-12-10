@@ -2,6 +2,7 @@ const { randomBytes } = require('node:crypto');
 const Event = require('../models/event');
 const Registration = require('../models/registration');
 const { eventDetailsErrors } = require('../validators/events');
+const { publicationErrors } = require('../validators/publication');
 const { validateRegistrationAnswers } = require('../validators/registration-form');
 
 const { eventPayload, eventSummaryFields } = require('../utils/event-response');
@@ -175,6 +176,38 @@ async function updateTickets(request, response) {
   });
 }
 
+function changeEventPublication(action) {
+  return async (request, response) => {
+    const scope = ownership(request);
+    const event = await Event.findOne(scope).lean();
+    if (!event) return missingEvent(response);
+    if (event.status === 'cancelled') {
+      return response.status(409).json({ message: 'Cancelled events cannot change publication status.' });
+    }
+    if (request.body.revision !== (event.__v ?? 0)) return changedEvent(response);
+
+    if (action === 'publish') {
+      if (event.status === 'published') return response.json({ event: eventPayload(event) });
+      const errors = publicationErrors(event);
+      if (Object.keys(errors).length) {
+        return response.status(400).json({ message: 'Complete the event setup before publishing.', errors });
+      }
+      return saveEventConfiguration(response, scope, event, { status: 'published', registrationsOpen: true });
+    }
+
+    if (action === 'unpublish') {
+      if (event.status === 'draft' && !event.registrationsOpen) return response.json({ event: eventPayload(event) });
+      return saveEventConfiguration(response, scope, event, { status: 'draft', registrationsOpen: false });
+    }
+
+    if (event.status !== 'published') {
+      return response.status(409).json({ message: 'Publish the event before closing registrations.' });
+    }
+    if (!event.registrationsOpen) return response.json({ event: eventPayload(event) });
+    return saveEventConfiguration(response, scope, event, { registrationsOpen: false });
+  };
+}
+
 async function deleteEvent(request, response) {
   const scope = ownership(request);
   const event = await Event.findOne(scope).select('status registeredCount').lean();
@@ -191,5 +224,5 @@ async function deleteEvent(request, response) {
 }
 
 module.exports = {
-  createEvent, listEvents, getEvent, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, updateTickets, deleteEvent,
+  createEvent, listEvents, getEvent, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, updateTickets, changeEventPublication, deleteEvent,
 };

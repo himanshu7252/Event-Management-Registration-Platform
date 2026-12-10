@@ -592,3 +592,123 @@ test('rejects a ticket edit if a booking changes the counter while the edit is i
   assert.equal(latest.registeredCount, 1);
   assert.equal(latest.ticketCategories[0].registeredCount, 1);
 });
+
+function publication(event, action, user) {
+  return request('/' + event.id + '/' + action, { method: 'POST', user, body: { revision: event.revision } });
+}
+
+async function publicEvent(slug) {
+  const response = await fetch(new URL('/api/public/events/' + encodeURIComponent(slug), endpoint));
+  return { status: response.status, data: await response.json(), headers: response.headers };
+}
+
+test('publishes a ready event, serves a limited anonymous payload, closes registration, and unpublishes', async () => {
+  const event = await create(eventDetails('Public Engineering Forum', {
+    eventMode: 'online', onlineMeetingUrl: 'https://meet.example.test/private-room', venue: '',
+  }));
+  const hidden = await publicEvent(event.slug);
+  assert.equal(hidden.status, 404);
+  assert.equal(hidden.headers.get('Cache-Control'), 'no-store');
+  assert.deepEqual(hidden.data, (await publicEvent('does-not-exist')).data);
+
+  const notReady = await publication(event, 'publish');
+  assert.equal(notReady.status, 400);
+  assert.ok(notReady.data.errors.ticketCategories);
+  const tickets = await editTickets(event, { ...ticketSettings, maxRegistrations: 3, registrationStartDate: null, registrationEndDate: null });
+  assert.equal(tickets.status, 200, JSON.stringify(tickets.data));
+  const form = await editRegistrationForm(tickets.data.event, registrationFields.slice(0, 1));
+  assert.equal(form.status, 200, JSON.stringify(form.data));
+  const layout = await request('/' + event.id + '/landing-page', {
+    method: 'PATCH', body: { revision: form.data.event.revision, heading: 'Meet the engineers',
+      theme: { accent: '#3942c0' }, highlights: ['Live workshops'] },
+  });
+  assert.equal(layout.status, 200, JSON.stringify(layout.data));
+
+  const stale = await publication(event, 'publish');
+  assert.equal(stale.status, 409);
+  const published = await publication(layout.data.event, 'publish');
+  assert.equal(published.status, 200, JSON.stringify(published.data));
+  assert.equal(published.data.event.status, 'published');
+  assert.equal(published.data.event.slug, event.slug);
+
+  const visible = await publicEvent(event.slug);
+  assert.equal(visible.status, 200);
+  assert.equal(visible.headers.get('Cache-Control'), 'no-store');
+  const details = visible.data.event;
+  assert.equal(details.name, event.name);
+  assert.equal(details.landingPage.heading, 'Meet the engineers');
+  assert.equal(details.landingPage.theme.accent, '#3942c0');
+  assert.deepEqual(details.landingPage.highlights, ['Live workshops']);
+  assert.deepEqual(details.formFields, registrationFields.slice(0, 1));
+  assert.deepEqual(details.registration, {
+    status: 'open',
+    remainingSeats: 3,
+    opensAt: null,
+    closesAt: null,
+    categories: [
+      { id: 'general', name: 'General', remainingSeats: 3 },
+      { id: 'student', name: 'Student Pass', remainingSeats: 3 },
+    ],
+  });
+  for (const field of [
+    'id', '_id', '__v', 'revision', 'organizationId', 'maxRegistrations', 'registeredCount',
+    'ticketCategories', 'onlineMeetingUrl', 'contactInformation', 'venue', 'organizerDetails',
+  ]) assert.equal(Object.hasOwn(details, field), false, field);
+
+  const closed = await publication(published.data.event, 'close-registrations');
+  assert.equal(closed.status, 200);
+  assert.equal(closed.data.event.status, 'published');
+  assert.equal((await publicEvent(event.slug)).data.event.registration.status, 'closed');
+  const repeated = await publication(closed.data.event, 'publish');
+  assert.equal(repeated.data.event.registrationsOpen, false);
+  assert.equal(repeated.data.event.revision, closed.data.event.revision);
+  const unavailable = await publication(closed.data.event, 'unpublish');
+  assert.equal(unavailable.status, 200);
+  assert.equal(unavailable.data.event.status, 'draft');
+  assert.equal(unavailable.data.event.registrationsOpen, false);
+  assert.equal((await publicEvent(event.slug)).status, 404);
+});
+
+test('protects publication actions and keeps cancelled events off the public route', async () => {
+  const event = await create(eventDetails('Publication permissions'));
+  for (const action of ['publish', 'unpublish', 'close-registrations']) {
+    assert.equal((await publication(event, action, null)).status, 401);
+    assert.equal((await publication(event, action, organizationB)).status, 404);
+  }
+  assert.equal((await publication(event, 'close-registrations')).status, 409);
+  assert.equal((await publicEvent('BAD SLUG')).status, 404);
+
+  await Event.updateOne({ _id: event.id }, { $set: { status: 'cancelled', registrationsOpen: true } });
+  for (const action of ['publish', 'unpublish', 'close-registrations']) {
+    assert.equal((await publication(event, action)).status, 409);
+  }
+  assert.equal((await publicEvent(event.slug)).status, 404);
+});
+
+test('returns configured contact details and respects scheduled, sold-out and expired public registration', async () => {
+  const event = await create(eventDetails('Contact and public availability'));
+  const tickets = await editTickets(event, { ...ticketSettings, maxRegistrations: 2,
+    registrationStartDate: '9998-01-02T10:00:00Z', registrationEndDate: '9998-01-03T10:00:00Z',
+  });
+  assert.equal(tickets.status, 200, JSON.stringify(tickets.data));
+  const layout = await saveSections(tickets.data.event, [landingSection('contact')]);
+  assert.equal(layout.status, 200, JSON.stringify(layout.data));
+  const published = await publication(layout.data.event, 'publish');
+  assert.equal(published.status, 200, JSON.stringify(published.data));
+
+  const scheduled = (await publicEvent(event.slug)).data.event;
+  assert.equal(scheduled.registration.status, 'scheduled');
+  assert.equal(scheduled.contactInformation.email, 'events@example.test');
+  assert.equal(scheduled.venue, event.venue);
+
+  await Event.updateOne({ _id: event.id, 'ticketCategories.id': 'general' }, {
+    $set: { registrationStartDate: null },
+    $inc: { registeredCount: 2, 'ticketCategories.$.registeredCount': 2 },
+  });
+  const soldOut = (await publicEvent(event.slug)).data.event;
+  assert.equal(soldOut.registration.status, 'sold-out');
+  assert.equal(soldOut.registration.remainingSeats, 0);
+  assert.ok(soldOut.registration.categories.every(({ remainingSeats }) => remainingSeats === 0));
+  await Event.updateOne({ _id: event.id }, { $set: { registrationEndDate: new Date('2000-01-01T00:00:00Z') } });
+  assert.equal((await publicEvent(event.slug)).data.event.registration.status, 'ended');
+});

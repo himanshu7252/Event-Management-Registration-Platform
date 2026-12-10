@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const { authRoutes } = require('./routes/auth');
+const { publicEventRoutes } = require('./routes/public-events');
 const { eventRoutes } = require('./routes/events');
 const { dashboardRoutes } = require('./routes/dashboard');
 const { uploadRoutes } = require('./routes/uploads');
@@ -14,6 +15,7 @@ function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createI
   const tokens = createTokenService(authConfig);
   app.use(cors({ origin: [clientOrigin] }));
   app.use('/api/events', eventRoutes(tokens));
+  app.use('/api/public/events', publicEventRoutes());
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_request, response) => {

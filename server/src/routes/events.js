@@ -2,11 +2,12 @@ const { Router, json } = require('express');
 const { authenticate } = require('../middleware/authenticate');
 const { validateBody } = require('../middleware/validate-body');
 const { createEventSchema, updateEventSchema } = require('../validators/events');
+const { publicationRevisionSchema } = require('../validators/publication');
 const { updateTicketsSchema } = require('../validators/tickets');
 const { landingPageUpdateSchema } = require('../validators/landing-page');
 const { registrationFormUpdateSchema, registrationFormPreviewSchema } = require('../validators/registration-form');
 const {
-  createEvent, listEvents, getEvent, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, updateTickets, deleteEvent,
+  createEvent, listEvents, getEvent, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, updateTickets, changeEventPublication, deleteEvent,
 } = require('../controllers/events');
 
 function eventRoutes(tokens) {
@@ -38,6 +39,10 @@ function eventRoutes(tokens) {
     validateBody(registrationFormPreviewSchema, { nested: true }), previewRegistrationForm);
 
   router.patch('/:id/tickets', parseEventBody, validateBody(updateTicketsSchema, { nested: true }), updateTickets);
+
+  for (const action of ['publish', 'unpublish', 'close-registrations']) {
+    router.post('/:id/' + action, parseEventBody, validateBody(publicationRevisionSchema), changeEventPublication(action));
+  }
 
   router.route('/:id')
     .get(getEvent)

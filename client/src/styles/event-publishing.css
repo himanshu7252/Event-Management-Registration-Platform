@@ -1,0 +1,16 @@
+.publishing-settings, .publishing-panel { display: grid; min-width: 0; gap: .7rem; align-content: start; }
+.publishing-settings .form-notice, .publishing-panel p { margin: 0; }
+.publishing-settings .form-notice ul { margin: .25rem 0; padding-inline-start: 1.1rem; }
+.publishing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: .9rem;
+  align-items: start;
+}
+.publishing-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem; }
+.publishing-panel h2 { margin: 0; font-size: 1.08rem; font-weight: 740; }
+.publishing-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.publishing-closed { display: flex; gap: .35rem; align-items: center; color: var(--muted); font-size: .9rem; }
+@media (max-width: 850px) {
+  .publishing-grid { grid-template-columns: minmax(0, 1fr); }
+}

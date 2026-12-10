@@ -4,7 +4,7 @@ import { imageFileError, isHttpsImageUrl } from '../../utils/images.js';
 import { landingFonts, renderTheme } from '../../utils/landing-appearance.js';
 import '../../styles/landing-renderer.css';
 
-function SectionImage({ url, file, label }) {
+function SectionImage({ url, file, label, className = 'landing-image' }) {
   const image = useRef(null);
   const previewFile = file && !imageFileError(file) ? file : undefined;
   useEffect(() => {
@@ -16,7 +16,7 @@ function SectionImage({ url, file, label }) {
 
   const src = isHttpsImageUrl(url) ? url : undefined;
   if (!previewFile && !src) return null;
-  return <img key={previewFile ? 'local' : 'remote'} ref={image} className="landing-image"
+  return <img key={previewFile ? 'local' : 'remote'} ref={image} className={className}
     src={previewFile ? undefined : src} alt={label} loading="lazy" referrerPolicy="no-referrer" />;
 }
 
@@ -58,6 +58,7 @@ function HeroSection({ section = {}, event, page, primary, file }) {
     <section className="landing-section landing-hero">
       <SectionImage url={section.image || page.banner || event.banner} file={file} label={heading} />
       <div className="landing-hero-copy">
+        {primary && <SectionImage url={event.logo} label={event.name + ' logo'} className="landing-event-logo" />}
         <Heading>{heading}</Heading>
         <p>{description}</p>
         <div className="landing-hero-meta">
@@ -130,7 +131,7 @@ const renderers = {
   contact: ContactSection,
 };
 
-export default function LandingPageRenderer({ event, page = event.landingPage || {}, imageFiles = {} }) {
+export default function LandingPageRenderer({ event, page = event.landingPage || {}, imageFiles = {}, children }) {
   const theme = renderTheme(page.theme);
   const sections = page.sections || [];
   const heroIndex = sections.findIndex((section) => section.type === 'hero');
@@ -149,6 +150,7 @@ export default function LandingPageRenderer({ event, page = event.landingPage ||
           return Section && <Section key={section.id} section={section} event={event} page={page}
             file={imageFiles[section.id]} primary={index === heroIndex} />;
         })}
+        {children}
       </div>
     </article>
   );

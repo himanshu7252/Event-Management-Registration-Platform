@@ -67,7 +67,7 @@ function DynamicField({ field, error }) {
 }
 
 export default function DynamicFormRenderer({
-  fields, onSubmit, onChange, errors = {}, pending = false, submitLabel = 'Register',
+  fields, onSubmit, onChange, errors = {}, pending = false, disabled = false, submitLabel = 'Register', children,
 }) {
   const emailId = useId();
   const form = useRef(null);
@@ -79,7 +79,7 @@ export default function DynamicFormRenderer({
 
   function submit(event) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || disabled || !onSubmit) return;
     const data = new FormData(event.currentTarget);
     const answers = [];
     for (const { id, type } of fields) {
@@ -97,7 +97,8 @@ export default function DynamicFormRenderer({
 
   return (
     <form ref={form} className="dynamic-form" onSubmit={submit} onChange={onChange} noValidate aria-busy={pending}>
-      <fieldset className="dynamic-form" disabled={pending}>
+      <fieldset className="dynamic-form" disabled={pending || disabled}>
+        {children}
         <div className="event-field">
           <label className="form-label" htmlFor={emailId}><FieldLabel label="Confirmation email" required /></label>
           <input id={emailId} name="participantEmail" type="email" autoComplete="email" className="form-control"
@@ -105,10 +106,10 @@ export default function DynamicFormRenderer({
           {emailError && <small className="field-error" id={emailId + '-error'}>{emailError}</small>}
         </div>
         {fields.map((field) => <DynamicField key={field.id + ':' + field.type} field={field} error={errors[fieldName(field.id)]} />)}
-        <button type="submit" className="btn eventflow-button dynamic-submit">
+        {onSubmit && <button type="submit" className="btn eventflow-button dynamic-submit">
           {pending && <LoaderCircle size={16} className="session-spinner" aria-hidden="true" />}
           {pending ? 'Checking…' : submitLabel}
-        </button>
+        </button>}
       </fieldset>
     </form>
   );

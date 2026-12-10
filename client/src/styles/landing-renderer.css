@@ -27,6 +27,15 @@
 .landing-hero { padding: 0; overflow: hidden; border-top: .38rem solid var(--landing-primary); }
 .landing-hero > .landing-image { display: block; max-height: 19rem; border-radius: 0; margin: 0; }
 .landing-hero-copy { padding: 1.6rem; }
+.landing-event-logo {
+  display: block;
+  width: 3.3rem;
+  height: 3.3rem;
+  margin-bottom: .7rem;
+  border-radius: .45rem;
+  border: 1px solid var(--landing-border);
+  object-fit: contain;
+}
 .landing-hero h1, .landing-hero h2 {
   margin: 0 0 .65rem;
   font-size: clamp(1.85rem, 5.8cqi, 3.45rem);
