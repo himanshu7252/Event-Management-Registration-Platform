@@ -7,7 +7,7 @@ const { updateTicketsSchema } = require('../validators/tickets');
 const { landingPageUpdateSchema } = require('../validators/landing-page');
 const { registrationFormUpdateSchema, registrationFormPreviewSchema } = require('../validators/registration-form');
 const {
-  createEvent, listEvents, getEvent, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, updateTickets, changeEventPublication, deleteEvent,
+  createEvent, listEvents, getEvent, getEventManagement, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, updateTickets, changeEventPublication, deleteEvent,
 } = require('../controllers/events');
 
 function eventRoutes(tokens) {
@@ -38,16 +38,18 @@ function eventRoutes(tokens) {
   router.post('/:id/registration-form/preview', json({ limit: '3mb' }),
     validateBody(registrationFormPreviewSchema, { nested: true }), previewRegistrationForm);
 
+  router.get('/:id/management', getEventManagement);
+
   router.patch('/:id/tickets', parseEventBody, validateBody(updateTicketsSchema, { nested: true }), updateTickets);
 
-  for (const action of ['publish', 'unpublish', 'close-registrations']) {
+  for (const action of ['publish', 'unpublish', 'close-registrations', 'cancel']) {
     router.post('/:id/' + action, parseEventBody, validateBody(publicationRevisionSchema), changeEventPublication(action));
   }
 
   router.route('/:id')
     .get(getEvent)
     .patch(parseEventBody, validateBody(updateEventSchema), updateEvent)
-    .delete(deleteEvent);
+    .delete(parseEventBody, validateBody(publicationRevisionSchema.optional()), deleteEvent);
 
   return router;
 }

@@ -1,6 +1,7 @@
 const { randomBytes } = require('node:crypto');
 const Event = require('../models/event');
 const Registration = require('../models/registration');
+const { countEventRegistrations, reservedSeats, eventRegistrationStats } = require('../services/event-registrations');
 const { eventDetailsErrors } = require('../validators/events');
 const { publicationErrors } = require('../validators/publication');
 const { validateRegistrationAnswers } = require('../validators/registration-form');
@@ -60,6 +61,16 @@ async function getEvent(request, response) {
   const event = await Event.findOne(ownership(request)).lean();
   if (!event) return missingEvent(response);
   return response.json({ event: eventPayload(event) });
+}
+
+async function getEventManagement(request, response) {
+  const event = await Event.findOne(ownership(request))
+    .select(eventSummaryFields + ' organizationId ticketCategories registrationStartDate registrationEndDate __v').lean();
+  if (!event) return missingEvent(response);
+
+  const registrations = await countEventRegistrations(event);
+  const { organizationId, ticketCategories, ...summary } = event;
+  return response.json({ event: eventPayload(summary), stats: eventRegistrationStats(event, registrations) });
 }
 
 async function updateEvent(request, response) {
@@ -138,17 +149,9 @@ async function updateTickets(request, response) {
   const { revision, ticketCategories, ...settings } = request.body;
   if (revision !== (event.__v ?? 0)) return changedEvent(response);
 
-  const registrations = await Registration.aggregate([
-    { $match: { eventId: event._id, organizationId: event.organizationId } },
-    { $group: { _id: '$ticketCategoryId', count: { $sum: 1 } } },
-  ]);
-  const booked = new Map(registrations.map(({ _id, count }) => [_id, count]));
+  const registrations = await countEventRegistrations(event);
+  const { byCategory: booked, total: bookedTotal } = reservedSeats(event, registrations);
   const current = event.ticketCategories ?? [];
-  for (const { id, registeredCount } of current) {
-    // Preserve booked seats even when legacy records and counters disagree.
-    booked.set(id, Math.max(registeredCount ?? 0, booked.get(id) ?? 0));
-  }
-  const bookedTotal = Math.max(event.registeredCount ?? 0, [...booked.values()].reduce((sum, count) => sum + count, 0));
 
   const errors = {};
   if (settings.maxRegistrations < bookedTotal) {
@@ -195,6 +198,10 @@ function changeEventPublication(action) {
       return saveEventConfiguration(response, scope, event, { status: 'published', registrationsOpen: true });
     }
 
+    if (action === 'cancel') {
+      return saveEventConfiguration(response, scope, event, { status: 'cancelled', registrationsOpen: false });
+    }
+
     if (action === 'unpublish') {
       if (event.status === 'draft' && !event.registrationsOpen) return response.json({ event: eventPayload(event) });
       return saveEventConfiguration(response, scope, event, { status: 'draft', registrationsOpen: false });
@@ -210,19 +217,22 @@ function changeEventPublication(action) {
 
 async function deleteEvent(request, response) {
   const scope = ownership(request);
-  const event = await Event.findOne(scope).select('status registeredCount').lean();
+  const event = await Event.findOne(scope).select('status registeredCount __v').lean();
   if (!event) return missingEvent(response);
+  if (request.body && request.body.revision !== (event.__v ?? 0)) return changedEvent(response);
 
   if (event.status !== 'draft' || event.registeredCount > 0
       || await Registration.exists({ eventId: scope._id, organizationId: scope.organizationId })) {
     return response.status(409).json({ message: 'Only drafts without registrations can be deleted.' });
   }
 
-  const deleted = await Event.deleteOne({ ...scope, status: 'draft', registeredCount: 0 });
+  const deleted = await Event.deleteOne({
+    ...scope, status: 'draft', registeredCount: event.registeredCount ?? null, __v: event.__v ?? { $exists: false },
+  });
   if (!deleted.deletedCount) return changedEvent(response);
   return response.status(204).end();
 }
 
 module.exports = {
-  createEvent, listEvents, getEvent, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, updateTickets, changeEventPublication, deleteEvent,
+  createEvent, listEvents, getEvent, getEventManagement, updateEvent, updateLandingPage, updateRegistrationForm, previewRegistrationForm, updateTickets, changeEventPublication, deleteEvent,
 };

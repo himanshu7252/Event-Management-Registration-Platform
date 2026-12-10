@@ -1,0 +1,70 @@
+.management-date { display: flex; align-items: center; gap: .4rem; }
+.management-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .7rem;
+  margin: 0;
+}
+.management-metric {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: .45rem;
+  min-width: 0;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.management-metric dt { display: flex; align-items: center; gap: .46rem; color: var(--muted); font-size: .88rem; }
+.management-metric dt svg { flex: none; color: var(--purple); }
+.management-metric dd { margin: 0; font-size: clamp(1.3rem, 4vw, 2rem); font-weight: 760; line-height: 1.05; }
+.management-grid { display: grid; gap: .85rem; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); align-items: start; }
+.management-panel { display: grid; gap: .72rem; min-width: 0; }
+.management-panel h2, .management-dialog h2 { margin: 0; color: var(--ink); font-size: 1.14rem; font-weight: 740; }
+.management-panel > p, .management-panel .form-notice { margin: 0; }
+.management-panel .form-notice ul { margin: .32rem 0; padding-inline-start: 1.15rem; }
+.management-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.management-table th, .management-table td {
+  padding: .58rem .34rem;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.management-table thead th { color: var(--muted); font-size: .8rem; overflow-wrap: normal; }
+.management-table th:first-child { text-align: left; }
+.management-table th:not(:first-child), .management-table td { text-align: right; }
+.management-table tbody th { font-weight: 680; }
+.management-table tbody small { display: block; color: var(--muted); font-weight: 450; }
+.management-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+.management-restricted { padding-top: .7rem; border-top: 1px solid var(--border); }
+.management-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .38rem;
+  color: #8e233b;
+  border: 1px solid #e1aab7;
+  background: white;
+  border-radius: .6rem;
+  font-weight: 670;
+}
+.management-danger:hover, .management-danger:focus-visible { color: #771b31; border-color: #a9334e; background: #fff1f4; }
+.management-danger-solid { color: white; border-color: #8e233b; background: #8e233b; }
+.management-danger-solid:hover, .management-danger-solid:focus-visible { color: white; border-color: #771b31; background: #771b31; }
+.management-dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+  box-shadow: 0 .8rem 2.5rem #211a3240;
+}
+.management-dialog h2 { margin-bottom: .5rem; }
+.management-dialog p { color: var(--muted); }
+.management-dialog::backdrop { background: #211a3270; }
+
+@media (max-width: 900px) {
+  .management-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 440px) {
+  .management-metrics { gap: .38rem; }
+  .management-metric { padding: .66rem .47rem; }
+  .management-metric dt { flex-direction: column; align-items: start; gap: .22rem; font-size: .76rem; }
+  .management-table th, .management-table td { padding-inline: .2rem; font-size: .8rem; }
+}

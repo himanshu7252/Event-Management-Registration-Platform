@@ -330,3 +330,28 @@ EventFlow attempts delivery after the booking commits. It records `pending`,
 confirmation link available. When SMTP is unconfigured, delivery stays pending.
 A registration retry reuses the original booking and skips an email that was
 already attempted.
+
+## Event management
+
+From **Dashboard → Events**, choose **Manage** to open an event’s overview.
+The overview shows the event status, total registrations, seats left, and
+registration counts per ticket category. Use the event tabs to edit its
+details, landing page, registration form, and ticket configuration.
+
+Registration totals come from saved registration records and include bookings
+for any earlier ticket categories. Remaining seats respect both category
+stock and the shared event limit. When an older event’s counters and saved
+records differ, the larger reserved count protects seats from being offered
+twice.
+
+**Event actions** provides publishing, unpublishing, and registration closure.
+**Cancel event** closes registrations and hides the public page while
+retaining existing registrations and confirmation links. Only unregistered
+drafts can be permanently deleted. Cancellation and deletion both ask for
+confirmation.
+
+The owner-only `GET /api/events/:id/management` returns the event summary and
+statistics. `POST /api/events/:id/cancel` accepts the current `revision`.
+`DELETE /api/events/:id` accepts an optional `revision` and checks both stored
+counts and saved bookings before deleting the draft. The dashboard supplies
+the revision for both actions.

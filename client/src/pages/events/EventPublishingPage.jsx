@@ -1,9 +1,10 @@
-import { ArrowLeft, CircleAlert, Copy, ExternalLink, Globe, LoaderCircle, Lock } from 'lucide-react';
+import { ArrowLeft, CircleAlert, Copy, ExternalLink, Lock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { WorkspaceError, WorkspaceLoading } from '../../components/common/WorkspaceStates.jsx';
 import { EventStatus } from '../../components/events/EventList.jsx';
 import EventNavigation from '../../components/events/EventNavigation.jsx';
+import EventPublicationButtons from '../../components/events/EventPublicationButtons.jsx';
 import { useAuth } from '../../context/auth-context.js';
 import { useWorkspaceData } from '../../hooks/useWorkspaceData.js';
 import '../../styles/event-publishing.css';
@@ -99,8 +100,6 @@ function PublicationSettings({ event, path, onReload }) {
   const cancelled = saved.status === 'cancelled';
   const ticketSettingsNeeded = problem?.fields.ticketCategories || problem?.fields.maxRegistrations;
   const base = '/dashboard/events/' + saved.id;
-  const action = published ? 'unpublish' : 'publish';
-  const publicationLabel = published ? 'Unpublish event' : 'Publish event';
 
   return (
     <div className="publishing-settings">
@@ -138,20 +137,7 @@ function PublicationSettings({ event, path, onReload }) {
           </p>}
           {!cancelled && (
             <div className="publishing-actions">
-              <button type="button" className={'btn ' + (published ? 'eventflow-secondary' : 'eventflow-button')}
-                disabled={Boolean(pending)} onClick={() => changePublication(action)}>
-                {pending === action ? <LoaderCircle size={17} className="session-spinner" aria-hidden="true" />
-                  : <Globe size={17} aria-hidden="true" />}
-                {publicationLabel}
-              </button>
-              {published && saved.registrationsOpen && (
-                <button type="button" className="btn eventflow-secondary" disabled={Boolean(pending)}
-                  onClick={() => changePublication('close-registrations')}>
-                  {pending === 'close-registrations' ? <LoaderCircle size={17} className="session-spinner" aria-hidden="true" />
-                    : <Lock size={17} aria-hidden="true" />}
-                  Close registrations
-                </button>
-              )}
+              <EventPublicationButtons event={saved} pending={pending} onAction={changePublication} />
             </div>
           )}
         </section>

@@ -32,9 +32,9 @@ export default function EventList({ events, label }) {
             <EventStatus status={event.status} />
             <small>{event.registeredCount} {event.registeredCount === 1 ? 'registration' : 'registrations'}</small>
           </div>
-          <Link className="btn eventflow-secondary event-row-open" to={`/dashboard/events/${event.id}/edit`}
-            aria-label={`${event.status === 'cancelled' ? 'View' : 'Edit'} ${event.name}`}>
-            {event.status === 'cancelled' ? 'View' : 'Edit'} <ChevronRight size={16} aria-hidden="true" />
+          <Link className="btn eventflow-secondary event-row-open" to={`/dashboard/events/${event.id}`}
+            aria-label={`Manage ${event.name}`}>
+            Manage <ChevronRight size={16} aria-hidden="true" />
           </Link>
         </li>
       ))}

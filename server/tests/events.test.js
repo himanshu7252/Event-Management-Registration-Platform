@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { randomBytes } = require('node:crypto');
+const { randomBytes, randomUUID } = require('node:crypto');
 const { once } = require('node:events');
 const { after, before, test } = require('node:test');
 const { Types } = require('mongoose');
@@ -714,4 +714,109 @@ test('returns configured contact details and respects scheduled, sold-out and ex
   assert.ok(soldOut.registration.categories.every(({ remainingSeats }) => remainingSeats === 0));
   await Event.updateOne({ _id: event.id }, { $set: { registrationEndDate: new Date('2000-01-01T00:00:00Z') } });
   assert.equal((await publicEvent(event.slug)).data.event.registration.status, 'ended');
+});
+
+test('the event overview counts only the owner’s saved records and respects the shared capacity', async () => {
+  const event = await create(eventDetails('Event overview statistics'));
+  const saved = await editTickets(event, {
+    ...ticketSettings, maxRegistrations: 5, registrationStartDate: null, registrationEndDate: null,
+    ticketCategories: [
+      { id: 'general', name: 'General admission', quantity: 4 },
+      { id: 'student', name: 'Students', quantity: 4 },
+    ],
+  });
+  assert.equal(saved.status, 200);
+  const overview = '/' + event.id + '/management';
+  const empty = await request(overview);
+  assert.equal(empty.data.stats.totalRegistrations, 0);
+  assert.equal(empty.data.stats.remainingSeats, 5);
+  assert.equal(empty.data.stats.canDelete, true);
+
+  for (const [index, [category, name, organization]] of [
+    ['general', 'Old General label', organizationA],
+    ['general', 'Old General label', organizationA],
+    ['student', 'Students', organizationA],
+    ['legacy', 'Early access', organizationA],
+    ['general', 'Wrong organization', organizationB],
+  ].entries()) {
+    await Registration.create({
+      eventId: event.id, organizationId: organization.id, registrationId: 'EF-' + randomUUID(),
+      ticketCategoryId: category, ticketCategoryName: name, participantEmail: 'guest' + index + '@example.test',
+    });
+  }
+
+  assert.equal((await request(overview, { user: null })).status, 401);
+  assert.equal((await request(overview, { user: organizationB })).status, 404);
+  const result = await request(overview);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get('Cache-Control'), 'no-store');
+  assert.equal(result.data.event.revision, saved.data.event.revision);
+  assert.equal(result.data.event.name, event.name);
+  assert.equal(Object.hasOwn(result.data.event, 'contactInformation'), false);
+  assert.deepEqual(result.data.stats, {
+    totalRegistrations: 4, remainingSeats: 1, registrationStatus: 'draft', canDelete: false,
+    categories: [
+      { id: 'general', name: 'General admission', quantity: 4, registrations: 2, remainingSeats: 1, archived: false },
+      { id: 'student', name: 'Students', quantity: 4, registrations: 1, remainingSeats: 1, archived: false },
+      { id: 'legacy', name: 'Early access', quantity: null, registrations: 1, remainingSeats: 0, archived: true },
+    ],
+  });
+  assert.equal((await Event.findById(event.id)).registeredCount, 0);
+});
+
+test('cancelling a published event hides it and preserves its bookings and receipt', async () => {
+  const event = await create(eventDetails('Cancellation preserves records', {
+    date: '2090-03-02', startTime: '2090-03-02T10:00:00+05:30', endTime: '2090-03-02T12:00:00+05:30',
+  }));
+  const tickets = await editTickets(event, { ...ticketSettings, registrationStartDate: null, registrationEndDate: null });
+  const published = await publication(tickets.data.event, 'publish');
+  assert.equal(published.status, 200, JSON.stringify(published.data));
+  assert.equal((await publicEvent(event.slug)).status, 200);
+
+  const registrationId = 'EF-' + randomUUID();
+  await Registration.create({ eventId: event.id, organizationId: organizationA.id, registrationId,
+    ticketCategoryId: 'general', ticketCategoryName: 'General', participantEmail: 'cancel-example@example.test' });
+  await Event.updateOne({ _id: event.id, 'ticketCategories.id': 'general' }, {
+    $inc: { registeredCount: 1, 'ticketCategories.$.registeredCount': 1, __v: 1 },
+  });
+
+  const latest = (await request('/' + event.id + '/management')).data.event;
+  assert.equal((await publication(latest, 'cancel', null)).status, 401);
+  assert.equal((await publication(latest, 'cancel', organizationB)).status, 404);
+  assert.equal((await publication(published.data.event, 'cancel')).status, 409);
+  const cancelled = await publication(latest, 'cancel');
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.data.event.status, 'cancelled');
+  assert.equal(cancelled.data.event.registrationsOpen, false);
+  assert.equal(cancelled.data.event.registeredCount, 1);
+  assert.equal((await publicEvent(event.slug)).status, 404);
+  assert.equal((await publication(cancelled.data.event, 'publish')).status, 409);
+  assert.equal((await request('/' + event.id, { method: 'DELETE', body: { revision: cancelled.data.event.revision } })).status, 409);
+  const receipt = await fetch(new URL('/api/public/events/' + event.slug + '/confirmation/' + registrationId, endpoint));
+  assert.equal(receipt.status, 200);
+  assert.equal((await receipt.json()).confirmation.event.status, 'cancelled');
+  assert.equal((await request('/' + event.id + '/management')).data.stats.totalRegistrations, 1);
+});
+
+test('an outdated draft deletion preserves a newer edit and a delete racing publication has one winner', async () => {
+  const event = await create(eventDetails('Revision checked draft deletion'));
+  const tickets = await editTickets(event);
+  const latest = tickets.data.event;
+  const remove = (revision) => request('/' + event.id, { method: 'DELETE', body: { revision } });
+  assert.equal((await remove(event.revision)).status, 409);
+  assert.equal((await request('/' + event.id)).status, 200);
+  assert.equal((await request('/' + event.id, {
+    method: 'DELETE', body: { revision: latest.revision }, user: organizationB,
+  })).status, 404);
+
+  const [deletion, publicationResult] = await Promise.all([remove(latest.revision), publication(latest, 'publish')]);
+  assert.equal(Number(deletion.status === 204) + Number(publicationResult.status === 200), 1);
+  const reread = await request('/' + event.id);
+  if (deletion.status === 204) {
+    assert.ok([404, 409].includes(publicationResult.status));
+    assert.equal(reread.status, 404);
+  } else {
+    assert.equal(deletion.status, 409);
+    assert.equal(reread.data.event.status, 'published');
+  }
 });
