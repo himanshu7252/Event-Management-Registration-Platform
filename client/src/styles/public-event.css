@@ -63,3 +63,20 @@
 .public-ticket input { flex: none; }
 .public-ticket span { display: grid; gap: .15rem; }
 .public-ticket small { font-size: .83rem; }
+
+.public-registration .field-error { margin-top: .2rem; }
+.public-registration-error { margin: 0; }
+.public-receipt-heading { display: flex; align-items: center; gap: .5rem; }
+.public-receipt-heading > svg { flex: none; color: var(--landing-text); }
+.public-receipt-heading > h2 { margin: 0; }
+.public-receipt {
+  display: grid;
+  gap: .65rem;
+  margin: 0;
+  padding: .85rem;
+  border: 1px solid var(--landing-border);
+  border-inline-start: .2rem solid var(--landing-primary);
+  border-radius: .5rem;
+  overflow-wrap: anywhere;
+}
+.public-receipt dd { margin: 0; }

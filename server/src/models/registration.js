@@ -19,6 +19,8 @@ const answerSchema = new Schema({
 
 const registrationSchema = new Schema({
   registrationId: { type: String, required: true, trim: true, maxlength: 80 },
+  requestId: { type: String, immutable: true, select: false },
+  submissionFingerprint: { type: String, immutable: true, select: false },
   eventId: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
   organizationId: { type: Schema.Types.ObjectId, ref: 'Organization', required: true },
   ticketCategoryId: { type: String, required: true, trim: true, maxlength: 80 },
@@ -53,6 +55,9 @@ const registrationSchema = new Schema({
 }, { timestamps: true });
 
 registrationSchema.index({ registrationId: 1 }, { unique: true });
+registrationSchema.index({ eventId: 1, requestId: 1 }, {
+  unique: true, partialFilterExpression: { requestId: { $type: 'string' } },
+});
 registrationSchema.index({ eventId: 1, createdAt: -1 });
 registrationSchema.index({ eventId: 1, ticketCategoryId: 1, createdAt: -1 });
 registrationSchema.index({ organizationId: 1, createdAt: -1 });

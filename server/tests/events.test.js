@@ -605,6 +605,7 @@ async function publicEvent(slug) {
 test('publishes a ready event, serves a limited anonymous payload, closes registration, and unpublishes', async () => {
   const event = await create(eventDetails('Public Engineering Forum', {
     eventMode: 'online', onlineMeetingUrl: 'https://meet.example.test/private-room', venue: '',
+    date: '2090-02-02', startTime: '2090-02-02T10:00:00+05:30', endTime: '2090-02-02T12:00:00+05:30',
   }));
   const hidden = await publicEvent(event.slug);
   assert.equal(hidden.status, 404);
@@ -686,7 +687,9 @@ test('protects publication actions and keeps cancelled events off the public rou
 });
 
 test('returns configured contact details and respects scheduled, sold-out and expired public registration', async () => {
-  const event = await create(eventDetails('Contact and public availability'));
+  const event = await create(eventDetails('Contact and public availability', {
+    date: '2090-02-02', startTime: '2090-02-02T10:00:00+05:30', endTime: '2090-02-02T12:00:00+05:30',
+  }));
   const tickets = await editTickets(event, { ...ticketSettings, maxRegistrations: 2,
     registrationStartDate: '9998-01-02T10:00:00Z', registrationEndDate: '9998-01-03T10:00:00Z',
   });

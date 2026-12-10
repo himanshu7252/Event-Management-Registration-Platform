@@ -21,6 +21,10 @@ const registrationAnswersSchema = z.strictObject({
   participantEmail: z.string().max(500).optional(),
   answers: z.array(answer).max(formLimits.fields),
 });
+const publicRegistrationSchema = registrationAnswersSchema.extend({
+  ticketCategoryId: z.string({ error: 'Choose a ticket category.' }).trim().min(1, 'Choose a ticket category.').max(80),
+  requestId: z.uuid().optional(),
+});
 const registrationFormPreviewSchema = registrationAnswersSchema.extend({ formFields: formFields.optional() });
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const date = z.iso.date();
@@ -85,5 +89,6 @@ function validateRegistrationAnswers(fields, submission) {
 }
 
 module.exports = {
-  registrationFormUpdateSchema, registrationFormPreviewSchema, registrationAnswersSchema, validateRegistrationAnswers,
+  registrationFormUpdateSchema, registrationFormPreviewSchema, registrationAnswersSchema, publicRegistrationSchema,
+  validateRegistrationAnswers,
 };

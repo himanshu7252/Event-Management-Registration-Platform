@@ -39,3 +39,9 @@ test('the window opens at its start and closes at its deadline without overwriti
   assert.equal(ticketAvailability({ ...event, status: 'draft' }, openTime).status, 'draft');
   assert.equal(ticketAvailability({ ...event, registrationStartDate: null, registrationEndDate: null }, closeTime).status, 'open');
 });
+
+test('stops accepting registrations at the event end even when the registration deadline is later', () => {
+  const eventEnd = openTime + 1000;
+  assert.equal(ticketAvailability({ ...event, endTime: new Date(eventEnd) }, eventEnd - 1).status, 'open');
+  assert.equal(ticketAvailability({ ...event, endTime: new Date(eventEnd) }, eventEnd).status, 'ended');
+});

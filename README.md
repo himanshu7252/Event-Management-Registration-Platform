@@ -58,7 +58,8 @@ server/.env and VITE_API_URL in client/.env.local to match.
 
 The server tests cover API health, CORS, model validation, authentication,
 event access, and dashboard statistics. Integration tests launch isolated MongoDB processes and run without
-Atlas credentials. Their first run may download a MongoDB test binary.
+Atlas credentials. Registration tests launch an isolated replica set. The first
+run may download a MongoDB test binary.
 The server connects to MongoDB and ensures the model indexes exist before
 listening. The health endpoint returns 200 while connected and 503 if the
 connection drops after startup.
@@ -274,7 +275,7 @@ seats as an attendee. Each event keeps its original slug when it is renamed.
 **Close registrations** keeps the event page public and closes its form.
 **Unpublish event** returns it to draft and removes public access. The
 registration schedule and seat limits also determine availability.
-Attendee submissions will be enabled in the participant registration step.
+The public form accepts submissions while registrations are open and seats are available.
 
 Use `GET /api/public/events/:slug` for the anonymous read API.
 The owner-only endpoints `POST /api/events/:id/publish`, `/unpublish`, and
@@ -284,3 +285,27 @@ Online meeting URLs stay in the organizer workspace.
 
 When deploying the frontend, configure the static host to serve
 `index.html` for client-side routes such as `/event/:slug`.
+
+## Participant registration
+
+On a published event page, select a ticket, enter a confirmation email,
+complete the organizer’s required fields, and choose **Register**. A successful
+submission shows the registration ID and ticket category. Registration closes
+at the registration deadline, when the event ends, or when seats run out.
+
+The public `POST /api/public/events/:slug/register` endpoint accepts
+`ticketCategoryId`, `participantEmail`, and `answers` as an array of
+`{ fieldId, value }` objects. It validates answers against the current event
+form. The optional UUID `requestId` lets clients retry the same payload without
+booking a second seat. A new registration returns 201 and a successful replay
+returns 200. The response contains the registration ID, event name, and ticket
+category. The browser reuses the request ID when retrying the same submission
+on the current page.
+
+The server updates the event and category counts and inserts the registration
+in one MongoDB transaction. Use Atlas or a local replica set for registration.
+Each registration stores the form configuration and ticket label it used.
+Confirmation email is searchable, along with a configured name field such as
+**Full name** and the first answered phone field. Email delivery is tracked as
+pending until the confirmation email service is added.
+[MongoDB transaction setup and behavior](https://www.mongodb.com/docs/drivers/node/current/crud/transactions/)

@@ -67,15 +67,15 @@ function DynamicField({ field, error }) {
 }
 
 export default function DynamicFormRenderer({
-  fields, onSubmit, onChange, errors = {}, pending = false, disabled = false, submitLabel = 'Register', children,
+  fields, onSubmit, onChange, errors = {}, pending = false, disabled = false, submitLabel = 'Register', pendingLabel = 'Checking…', children,
 }) {
   const emailId = useId();
   const form = useRef(null);
   const emailError = errors.participantEmail;
 
   useEffect(() => {
-    form.current?.querySelector('input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"]')?.focus();
-  }, [errors]);
+    form.current?.querySelector(':is(input, select, textarea)[aria-invalid="true"]:not(:disabled)')?.focus();
+  }, [errors, pending, disabled]);
 
   function submit(event) {
     event.preventDefault();
@@ -92,7 +92,7 @@ export default function DynamicFormRenderer({
       }
       if (value !== null) answers.push({ fieldId: id, value });
     }
-    onSubmit({ participantEmail: data.get('participantEmail'), answers });
+    onSubmit({ participantEmail: data.get('participantEmail'), answers }, data);
   }
 
   return (
@@ -108,7 +108,7 @@ export default function DynamicFormRenderer({
         {fields.map((field) => <DynamicField key={field.id + ':' + field.type} field={field} error={errors[fieldName(field.id)]} />)}
         {onSubmit && <button type="submit" className="btn eventflow-button dynamic-submit">
           {pending && <LoaderCircle size={16} className="session-spinner" aria-hidden="true" />}
-          {pending ? 'Checking…' : submitLabel}
+          {pending ? pendingLabel : submitLabel}
         </button>}
       </fieldset>
     </form>
