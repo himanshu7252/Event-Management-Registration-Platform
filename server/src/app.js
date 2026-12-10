@@ -8,14 +8,14 @@ const { uploadRoutes } = require('./routes/uploads');
 const { createImageService, ImageUploadError } = require('./services/image-service');
 const { createTokenService } = require('./services/auth-token');
 
-function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createImageService(null) }) {
+function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createImageService(null), sendConfirmation }) {
   const app = express();
 
   app.disable('x-powered-by');
   const tokens = createTokenService(authConfig);
   app.use(cors({ origin: [clientOrigin] }));
   app.use('/api/events', eventRoutes(tokens));
-  app.use('/api/public/events', publicEventRoutes());
+  app.use('/api/public/events', publicEventRoutes(sendConfirmation));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_request, response) => {

@@ -1,0 +1,45 @@
+.confirmation-page { background: var(--workspace-bg); }
+.confirmation-main { max-width: 41rem; margin-inline: auto; padding: clamp(1rem, 5vw, 3rem) .9rem; }
+.confirmation-card {
+  display: grid;
+  gap: 1.05rem;
+  padding: clamp(1.1rem, 4.5vw, 2rem);
+  border-top: .3rem solid var(--purple);
+  box-shadow: 0 .5rem 2.5rem #2f20570e;
+}
+.confirmation-heading { display: grid; gap: .35rem; justify-items: start; }
+.confirmation-check {
+  display: inline-grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-bottom: .3rem;
+  border-radius: .75rem;
+  background: #e9f7ef;
+  color: #246944;
+}
+.confirmation-heading h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.15rem); font-weight: 770; letter-spacing: -.028em; }
+.confirmation-heading h1:focus { outline: 0; }
+.confirmation-heading p, .confirmation-email, .confirmation-cancelled { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.confirmation-id {
+  display: grid;
+  gap: .18rem;
+  padding: .8rem .95rem;
+  border-radius: .65rem;
+  border-inline-start: .25rem solid var(--purple);
+  background: var(--lavender);
+  overflow-wrap: anywhere;
+}
+.confirmation-id span { color: var(--purple-dark); font-weight: 700; font-size: .86rem; }
+.confirmation-id strong { font-family: ui-monospace, monospace; color: var(--ink); }
+.confirmation-details { display: grid; gap: .65rem; margin: 0; }
+.confirmation-details > div { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); gap: .25rem .6rem; }
+.confirmation-details dt, .confirmation-email { display: flex; align-items: start; gap: .38rem; font-size: .9rem; }
+.confirmation-details dt > svg, .confirmation-email > svg { flex: none; margin-top: .15rem; }
+.confirmation-details dd { margin: 0; overflow-wrap: anywhere; }
+.confirmation-details dd span { color: var(--muted); font-size: .82rem; }
+.confirmation-email { padding-top: .8rem; border-top: 1px solid var(--border); }
+.confirmation-back { justify-self: start; }
+@media (max-width: 480px) {
+  .confirmation-details > div { grid-template-columns: minmax(0, 1fr); }
+}

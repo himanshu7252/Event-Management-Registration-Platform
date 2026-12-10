@@ -1,6 +1,8 @@
 const { once } = require('node:events');
 const { createApp } = require('./app');
 const { readAuthConfig, AuthConfigurationError } = require('./config/auth');
+const { readEmailConfig, EmailConfigurationError } = require('./config/email');
+const { createSmtpTransport, createConfirmationEmailSender } = require('./services/confirmation-email');
 const { createCloudinaryProvider } = require('./services/cloudinary');
 const { createImageService } = require('./services/image-service');
 const { connectDatabase, disconnectDatabase, isDatabaseReady, DatabaseStartupError } = require('./config/database');
@@ -21,6 +23,18 @@ function readClientOrigin(value) {
   return url.origin;
 }
 
+function configureConfirmationEmail(clientOrigin) {
+  try {
+    const config = readEmailConfig();
+    if (!config) return undefined;
+    return createConfirmationEmailSender({ transporter: createSmtpTransport(config), from: config.from, clientOrigin });
+  } catch (error) {
+    if (!(error instanceof EmailConfigurationError)) throw error;
+    console.warn('Confirmation email is disabled. ' + error.message);
+    return undefined;
+  }
+}
+
 async function start() {
   const port = Number(process.env.PORT ?? 5000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -33,7 +47,8 @@ async function start() {
   await connectDatabase();
 
   const images = createImageService(createCloudinaryProvider());
-  const server = createApp({ clientOrigin, isDatabaseReady, authConfig, images }).listen(port, host);
+  const sendConfirmation = configureConfirmationEmail(clientOrigin);
+  const server = createApp({ clientOrigin, isDatabaseReady, authConfig, images, sendConfirmation }).listen(port, host);
   await once(server, 'listening');
   console.log(`EventFlow API listening on http://${host}:${port} with MongoDB connected.`);
 

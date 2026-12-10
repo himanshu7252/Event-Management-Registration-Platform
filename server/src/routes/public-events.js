@@ -3,6 +3,8 @@ const { validateBody } = require('../middleware/validate-body');
 const { publicRegistrationSchema } = require('../validators/registration-form');
 const { RegistrationError, registerParticipant } = require('../services/participant-registration');
 const Event = require('../models/event');
+const Registration = require('../models/registration');
+const { confirmationEventFields, confirmationIdPattern, confirmationReceipt } = require('../utils/confirmation');
 const { ticketAvailability } = require('../utils/ticket-availability');
 
 const publicDetails = 'slug name description date startTime endTime timeZone eventMode venue banner logo landingPage formFields contactInformation';
@@ -36,9 +38,27 @@ async function getPublishedEvent(request, response) {
   });
 }
 
-async function registerForEvent(request, response) {
+async function getRegistrationConfirmation(request, response) {
+  const { slug, registrationId } = request.params;
+  const missing = () => response.status(404).json({ message: 'Confirmation not found.' });
+  if (!confirmationIdPattern.test(registrationId)) return missing();
+
+  const event = await Event.findOne({ slug }).select(confirmationEventFields).lean();
+  if (!event) return missing();
+
+  const registration = await Registration.findOne({ eventId: event._id, registrationId })
+    .select('registrationId ticketCategoryName emailStatus').lean();
+  if (!registration) return missing();
+  return response.json({ confirmation: confirmationReceipt(registration, event) });
+}
+
+async function registerForEvent(request, response, sendConfirmation) {
   try {
     const result = await registerParticipant(request.params.slug, request.body);
+    if (sendConfirmation) {
+      void Promise.resolve().then(() => sendConfirmation(result.registration.registrationId))
+        .catch(() => console.error('Could not process confirmation email.'));
+    }
     return response.status(result.replayed ? 200 : 201).json({ registration: result.registration });
   } catch (error) {
     if (error instanceof RegistrationError) {
@@ -51,7 +71,7 @@ async function registerForEvent(request, response) {
   }
 }
 
-function publicEventRoutes() {
+function publicEventRoutes(sendConfirmation) {
   const router = Router();
   router.use((_request, response, next) => {
     response.set('Cache-Control', 'no-store');
@@ -64,7 +84,9 @@ function publicEventRoutes() {
     return next();
   });
   router.get('/:slug', getPublishedEvent);
-  router.post('/:slug/register', json({ limit: '2mb' }), validateBody(publicRegistrationSchema, { nested: true }), registerForEvent);
+  router.get('/:slug/confirmation/:registrationId', getRegistrationConfirmation);
+  router.post('/:slug/register', json({ limit: '2mb' }), validateBody(publicRegistrationSchema, { nested: true }),
+    (request, response) => registerForEvent(request, response, sendConfirmation));
   return router;
 }
 

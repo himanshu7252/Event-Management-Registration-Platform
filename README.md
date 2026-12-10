@@ -306,6 +306,27 @@ The server updates the event and category counts and inserts the registration
 in one MongoDB transaction. Use Atlas or a local replica set for registration.
 Each registration stores the form configuration and ticket label it used.
 Confirmation email is searchable, along with a configured name field such as
-**Full name** and the first answered phone field. Email delivery is tracked as
-pending until the confirmation email service is added.
+**Full name** and the first answered phone field.
 [MongoDB transaction setup and behavior](https://www.mongodb.com/docs/drivers/node/current/crud/transactions/)
+
+
+## Registration confirmation and email
+
+After registration, EventFlow opens `/event/:slug/confirmation/:registrationId`.
+The page shows the registration ID, ticket category, event details, and email
+status. The confirmation link can be opened again without an account and
+contains no participant answers or contact details. Keep the link private.
+
+Set `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` in `server/.env` to enable
+confirmation emails. Copy the username and password from the SMTP integration
+tab in your Mailtrap Email Sandbox, and use a sender address such as
+`tickets@example.test` for sandbox testing. `SMTP_HOST` defaults to
+`sandbox.smtp.mailtrap.io`, and `SMTP_PORT` defaults to `2525`. Restart the API,
+register for an open published event, and check the sandbox inbox.
+[Mailtrap sandbox SMTP setup](https://docs.mailtrap.io/email-sandbox/setup/sandbox-smtp-integration)
+
+EventFlow attempts delivery after the booking commits. It records `pending`,
+`sent`, or `failed` in MongoDB. A failed send leaves the booking and its
+confirmation link available. When SMTP is unconfigured, delivery stays pending.
+A registration retry reuses the original booking and skips an email that was
+already attempted.

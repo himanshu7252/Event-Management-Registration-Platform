@@ -1,6 +1,6 @@
-import { CalendarX2, CheckCircle2, CircleAlert, Ticket } from 'lucide-react';
+import { CalendarX2, CircleAlert, Ticket } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client.js';
 import Brand from '../../components/common/Brand.jsx';
 import { WorkspaceError, WorkspaceLoading } from '../../components/common/WorkspaceStates.jsx';
@@ -50,30 +50,11 @@ function TicketOptions({ categories, error }) {
   );
 }
 
-function RegistrationComplete({ registration }) {
-  const heading = useRef(null);
-  useEffect(() => { heading.current?.focus(); }, []);
-
-  return (
-    <section className="landing-section public-registration" aria-labelledby="public-registration-complete">
-      <div className="public-receipt-heading">
-        <CheckCircle2 size={24} aria-hidden="true" />
-        <h2 id="public-registration-complete" ref={heading} tabIndex={-1}>Registration complete</h2>
-      </div>
-      <p>Your seat for {registration.eventName} is reserved.</p>
-      <dl className="public-receipt">
-        <div><dt>Registration ID</dt><dd>{registration.registrationId}</dd></div>
-        <div><dt>Ticket category</dt><dd>{registration.ticketCategoryName}</dd></div>
-      </dl>
-    </section>
-  );
-}
-
 function PublicRegistration({ event, onRefresh }) {
   const { registration } = event;
+  const navigate = useNavigate();
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState(null);
-  const [receipt, setReceipt] = useState(null);
   const operation = useRef(null);
   const attempt = useRef(null);
   useEffect(() => () => operation.current?.abort(), []);
@@ -95,7 +76,10 @@ function PublicRegistration({ event, onRefresh }) {
     try {
       const { data } = await api.post('/public/events/' + encodeURIComponent(event.slug) + '/register',
         { ...submission, requestId: attempt.current.id }, { signal: controller.signal, timeout: 15000 });
-      if (!controller.signal.aborted) setReceipt(data.registration);
+      if (!controller.signal.aborted) {
+        const id = encodeURIComponent(data.registration.registrationId);
+        navigate('/event/' + encodeURIComponent(event.slug) + '/confirmation/' + id);
+      }
     } catch (error) {
       if (controller.signal.aborted) return;
       const response = error.response;
@@ -109,8 +93,6 @@ function PublicRegistration({ event, onRefresh }) {
       if (!controller.signal.aborted) setPending(false);
     }
   }
-
-  if (receipt) return <RegistrationComplete registration={receipt} />;
 
   const open = registration.status === 'open';
   return (

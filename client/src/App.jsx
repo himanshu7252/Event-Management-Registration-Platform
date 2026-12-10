@@ -15,6 +15,7 @@ const RegistrationFormEditor = lazy(() => import('./pages/events/RegistrationFor
 const TicketSettingsPage = lazy(() => import('./pages/events/TicketSettingsPage.jsx'));
 const EventPublishingPage = lazy(() => import('./pages/events/EventPublishingPage.jsx'));
 const PublicEventPage = lazy(() => import('./pages/public/PublicEventPage.jsx'));
+const RegistrationConfirmationPage = lazy(() => import('./pages/public/RegistrationConfirmationPage.jsx'));
 
 function MissingPage() {
   return (
@@ -32,6 +33,9 @@ export default function App() {
       <Route path="/status" element={<ApiStatus />} />
       <Route path="/event/:slug" element={
         <Suspense fallback={<WorkspaceLoading>Loading event…</WorkspaceLoading>}><PublicEventPage /></Suspense>
+      } />
+      <Route path="/event/:slug/confirmation/:registrationId" element={
+        <Suspense fallback={<WorkspaceLoading>Loading confirmation…</WorkspaceLoading>}><RegistrationConfirmationPage /></Suspense>
       } />
       <Route element={<ProtectedRoute guestOnly />}>
         <Route path="/login" element={<AuthPage key="login" mode="login" />} />

@@ -52,6 +52,7 @@ const registrationSchema = new Schema({
     },
   },
   emailStatus: { type: String, enum: ['pending', 'sent', 'failed'], default: 'pending' },
+  emailAttemptedAt: { type: Date, select: false },
 }, { timestamps: true });
 
 registrationSchema.index({ registrationId: 1 }, { unique: true });
