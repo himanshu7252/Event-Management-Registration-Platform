@@ -15,6 +15,7 @@ export default function DashboardLayout() {
 
   return (
     <div className="workspace">
+      <a className="workspace-skip-link" href="#workspace-main">Skip to main content</a>
       <aside className="workspace-sidebar">
         <Brand to="/dashboard" />
         <nav className="workspace-nav" aria-label="Workspace navigation">
@@ -38,7 +39,7 @@ export default function DashboardLayout() {
           </button>
         </div>
       </aside>
-      <main className="workspace-main"><Outlet /></main>
+      <main className="workspace-main" id="workspace-main" tabIndex={-1}><Outlet /></main>
     </div>
   );
 }

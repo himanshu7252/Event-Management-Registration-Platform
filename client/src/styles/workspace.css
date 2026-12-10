@@ -180,3 +180,22 @@
 }
 .event-settings-nav a:hover, .event-settings-nav a.active { color: var(--purple-dark); }
 .event-settings-nav a.active { border-bottom-color: var(--purple); }
+
+.workspace-skip-link {
+  position: fixed;
+  top: .75rem;
+  left: .75rem;
+  z-index: 1100;
+  padding: .6rem .9rem;
+  transform: translateY(-200%);
+  border-radius: .55rem;
+  background: var(--purple-dark);
+  color: white;
+}
+.workspace-skip-link:focus { transform: none; color: white; }
+.workspace-main:focus { outline: none; }
+.event-settings-nav a:focus-visible { outline: 2px solid var(--purple); outline-offset: -2px; border-radius: .3rem; }
+@media (max-width: 575px) {
+  .event-settings-nav { gap: .15rem; }
+  .event-settings-nav a { min-height: 44px; display: flex; align-items: center; padding: .45rem .48rem; font-size: .83rem; }
+}

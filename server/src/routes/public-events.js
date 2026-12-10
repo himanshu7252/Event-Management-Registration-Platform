@@ -1,4 +1,5 @@
 const { Router, json } = require('express');
+const { rateLimit } = require('express-rate-limit');
 const { validateBody } = require('../middleware/validate-body');
 const { publicRegistrationSchema } = require('../validators/registration-form');
 const { RegistrationError, registerParticipant } = require('../services/participant-registration');
@@ -73,6 +74,13 @@ async function registerForEvent(request, response, sendConfirmation) {
 
 function publicEventRoutes(sendConfirmation) {
   const router = Router();
+  const limitRegistrations = rateLimit({
+    windowMs: 60_000,
+    limit: 60,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { message: 'Too many registration attempts. Try again in a minute.' },
+  });
   router.use((_request, response, next) => {
     response.set('Cache-Control', 'no-store');
     next();
@@ -85,7 +93,7 @@ function publicEventRoutes(sendConfirmation) {
   });
   router.get('/:slug', getPublishedEvent);
   router.get('/:slug/confirmation/:registrationId', getRegistrationConfirmation);
-  router.post('/:slug/register', json({ limit: '2mb' }), validateBody(publicRegistrationSchema, { nested: true }),
+  router.post('/:slug/register', limitRegistrations, json({ limit: '2mb' }), validateBody(publicRegistrationSchema, { nested: true }),
     (request, response) => registerForEvent(request, response, sendConfirmation));
   return router;
 }

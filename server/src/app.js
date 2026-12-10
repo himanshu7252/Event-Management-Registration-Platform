@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const { authRoutes } = require('./routes/auth');
 const { publicEventRoutes } = require('./routes/public-events');
 const { eventRoutes } = require('./routes/events');
@@ -8,12 +9,22 @@ const { uploadRoutes } = require('./routes/uploads');
 const { createImageService, ImageUploadError } = require('./services/image-service');
 const { createTokenService } = require('./services/auth-token');
 
-function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createImageService(null), sendConfirmation }) {
+function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createImageService(null), sendConfirmation,
+  production = false, trustProxyHops = 0 }) {
   const app = express();
 
-  app.disable('x-powered-by');
+  app.set('trust proxy', trustProxyHops);
+  app.use(helmet({
+    strictTransportSecurity: production,
+    contentSecurityPolicy: { directives: production ? {} : { upgradeInsecureRequests: null } },
+  }));
   const tokens = createTokenService(authConfig);
-  app.use(cors({ origin: [clientOrigin] }));
+  app.use(cors({
+    origin: [clientOrigin],
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Authorization', 'Content-Type'],
+    maxAge: 300,
+  }));
   app.use('/api/events', eventRoutes(tokens));
   app.use('/api/public/events', publicEventRoutes(sendConfirmation));
   app.use(express.json({ limit: '100kb' }));
@@ -36,6 +47,9 @@ function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createI
     if (response.headersSent) return next(error);
     if (error instanceof ImageUploadError) {
       return response.status(error.status).json({ message: error.message, errors: { [error.field]: error.message } });
+    }
+    if (error instanceof URIError && error.status === 400) {
+      return response.status(400).json({ message: 'The request URL is invalid.' });
     }
     if (error.type === 'entity.parse.failed') {
       return response.status(400).json({ message: 'Send a valid JSON request.' });

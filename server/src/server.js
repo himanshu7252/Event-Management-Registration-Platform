@@ -41,14 +41,20 @@ async function start() {
     throw new ConfigurationError('PORT must be an integer between 1 and 65535.');
   }
 
+  const production = process.env.NODE_ENV === 'production';
   const clientOrigin = readClientOrigin(process.env.CLIENT_URL ?? 'http://localhost:5173');
-  const host = process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1';
+  const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
+  if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
+    throw new ConfigurationError('TRUST_PROXY_HOPS must be a nonnegative integer.');
+  }
+  const host = production ? '0.0.0.0' : '127.0.0.1';
   const authConfig = readAuthConfig();
   await connectDatabase();
 
   const images = createImageService(createCloudinaryProvider());
   const sendConfirmation = configureConfirmationEmail(clientOrigin);
-  const server = createApp({ clientOrigin, isDatabaseReady, authConfig, images, sendConfirmation }).listen(port, host);
+  const server = createApp({ clientOrigin, isDatabaseReady, authConfig, images, sendConfirmation,
+    production, trustProxyHops }).listen(port, host);
   await once(server, 'listening');
   console.log(`EventFlow API listening on http://${host}:${port} with MongoDB connected.`);
 

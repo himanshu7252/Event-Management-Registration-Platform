@@ -63,3 +63,50 @@ test('returns 503 while the database is unavailable', async () => {
     databaseReady = true;
   }
 });
+
+test('sets defensive headers and accepts preflight only for the configured frontend', async () => {
+  const response = await fetch(baseUrl + '/api/health');
+  assert.equal(response.headers.get('X-Powered-By'), null);
+  assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(response.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+  assert.equal(response.headers.get('Strict-Transport-Security'), null);
+  for (const origin of [clientOrigin, 'https://other.example']) {
+    const preflight = await fetch(baseUrl + '/api/events/test', { method: 'OPTIONS', headers: {
+      Origin: origin,
+      'Access-Control-Request-Method': 'PATCH',
+      'Access-Control-Request-Headers': 'authorization,content-type',
+    } });
+    assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin === clientOrigin ? clientOrigin : null);
+    if (origin === clientOrigin) assert.match(preflight.headers.get('Access-Control-Allow-Headers'), /Authorization/i);
+  }
+});
+
+test('uses HSTS in production mode', async () => {
+  const productionServer = createApp({
+    clientOrigin, isDatabaseReady: () => true, authConfig: { secret: randomBytes(32), expiresIn: 60 }, production: true,
+  }).listen(0, '127.0.0.1');
+  await once(productionServer, 'listening');
+  try {
+    const response = await fetch('http://127.0.0.1:' + productionServer.address().port + '/api/health');
+    assert.match(response.headers.get('Strict-Transport-Security'), /max-age=/);
+  } finally {
+    await new Promise((resolve) => productionServer.close(resolve));
+  }
+});
+
+test('limits public registration attempts before reaching the database', async () => {
+  for (let attempt = 0; attempt <= 60; attempt++) {
+    const response = await fetch(baseUrl + '/api/public/events/demo-event/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+    });
+    assert.equal(response.status, attempt < 60 ? 400 : 429);
+    await response.json();
+  }
+  assert.equal((await fetch(baseUrl + '/api/health')).status, 200);
+});
+
+test('returns a sanitized 400 for a malformed encoded URL', async () => {
+  const response = await fetch(baseUrl + '/api/public/events/%E0%A4%A');
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { message: 'The request URL is invalid.' });
+});
