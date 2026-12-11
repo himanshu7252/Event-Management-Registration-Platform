@@ -8,7 +8,7 @@ const devices = {
   mobile: { label: 'Mobile', width: 390, Icon: Smartphone },
 };
 
-export default function LandingPreview({ event, page, imageFiles }) {
+export default function LandingPreview({ event, page, imageFiles, bannerFile }) {
   const [device, setDevice] = useState(() => window.matchMedia('(max-width: 600px)').matches ? 'mobile' : 'desktop');
   const [size, setSize] = useState({ width: 0, height: 0 });
   const viewport = useRef(null);
@@ -45,7 +45,7 @@ export default function LandingPreview({ event, page, imageFiles }) {
       <div className="landing-preview-viewport" ref={viewport}>
         <div className="landing-preview-frame" style={{ width: width * scale, height: size.height * scale }}>
           <div className="landing-preview-canvas" ref={canvas} style={{ width, transform: 'scale(' + scale + ')' }}>
-            <LandingPageRenderer event={event} page={page} imageFiles={imageFiles} />
+            <LandingPageRenderer event={event} page={page} imageFiles={imageFiles} bannerFile={bannerFile} />
           </div>
         </div>
       </div>

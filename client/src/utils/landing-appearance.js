@@ -25,6 +25,7 @@ export function pageAppearance(page = {}) {
     theme: renderTheme(page.theme),
     heading: page.heading || '',
     description: page.description || '',
+    banner: page.banner || '',
     highlights: (page.highlights || []).join('\n'),
   };
 }
@@ -40,7 +41,7 @@ export function appearanceChanges(appearance, storedPage) {
   )));
   const patch = {};
   if (Object.keys(theme).length) patch.theme = theme;
-  for (const key of ['heading', 'description']) {
+  for (const key of ['heading', 'description', 'banner']) {
     if (appearance[key].trim() !== stored[key]) patch[key] = appearance[key].trim();
   }
   const highlights = highlightLines(appearance.highlights);

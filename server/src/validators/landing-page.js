@@ -39,6 +39,7 @@ const landingPageUpdateSchema = z.strictObject({
   description: z.string().trim().max(landingLimits.description).optional(),
   highlights: z.array(z.string().trim().min(1, 'Enter highlight text.').max(landingLimits.heading))
     .max(landingLimits.highlights).optional(),
+  banner: optionalUrl(['https:']),
   theme: theme.optional(),
 }).refine((value) => Object.keys(value).length > 1, 'Provide at least one landing page setting.');
 

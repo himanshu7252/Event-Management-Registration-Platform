@@ -325,6 +325,7 @@ test('saves landing appearance and sections together and preserves other setting
     heading: '  Meet the community  ',
     description: 'A day of workshops.',
     highlights: ['  Three tracks ', 'Live demos'],
+    banner: ' https://example.test/landing.png ',
     sections: [hero],
   });
   assert.equal(first.status, 200, JSON.stringify(first.data));
@@ -339,6 +340,12 @@ test('saves landing appearance and sections together and preserves other setting
   assert.equal(landingPage.description, 'A day of workshops.');
   assert.deepEqual(landingPage.highlights, []);
   assert.deepEqual(landingPage.sections, [hero]);
+  assert.equal(landingPage.banner, 'https://example.test/landing.png');
+
+  const removed = await update(second.data.event.revision, { banner: '' });
+  assert.equal(removed.status, 200, JSON.stringify(removed.data));
+  assert.equal(removed.data.event.landingPage.banner, '');
+  assert.deepEqual(removed.data.event.landingPage.sections, [hero]);
 });
 
 test('rejects invalid landing appearance and empty updates without changing the revision', async () => {
@@ -352,6 +359,8 @@ test('rejects invalid landing appearance and empty updates without changing the 
     [{ highlights: [' '] }, 'highlights.0'],
     [{ highlights: Array(13).fill('Highlight') }, 'highlights'],
     [{ heading: 'x'.repeat(151) }, 'heading'],
+    [{ banner: 'http://example.test/image.png' }, 'banner'],
+    [{ banner: 'https://user:password@example.test/image.png' }, 'banner'],
   ];
   for (const [settings, field] of invalid) {
     const result = await request('/' + event.id + '/landing-page', {
@@ -621,7 +630,7 @@ test('publishes a ready event, serves a limited anonymous payload, closes regist
   assert.equal(form.status, 200, JSON.stringify(form.data));
   const layout = await request('/' + event.id + '/landing-page', {
     method: 'PATCH', body: { revision: form.data.event.revision, heading: 'Meet the engineers',
-      theme: { accent: '#3942c0' }, highlights: ['Live workshops'] },
+      theme: { accent: '#3942c0' }, highlights: ['Live workshops'], banner: 'https://example.test/engineers.png' },
   });
   assert.equal(layout.status, 200, JSON.stringify(layout.data));
 
@@ -640,6 +649,7 @@ test('publishes a ready event, serves a limited anonymous payload, closes regist
   assert.equal(details.landingPage.heading, 'Meet the engineers');
   assert.equal(details.landingPage.theme.accent, '#3942c0');
   assert.deepEqual(details.landingPage.highlights, ['Live workshops']);
+  assert.equal(details.landingPage.banner, 'https://example.test/engineers.png');
   assert.deepEqual(details.formFields, registrationFields.slice(0, 1));
   assert.deepEqual(details.registration, {
     status: 'open',

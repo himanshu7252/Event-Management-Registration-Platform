@@ -285,7 +285,9 @@ Open an event in the dashboard and choose **Landing page**. Set the primary,
 background, and text colors with the color pickers or six-digit hex values.
 Choose a font and customize the page heading, description, and highlights.
 Use one line per highlight. A blank page heading falls back to the hero
-section heading or event name.
+section heading or event name. Upload a **Landing page banner** or paste an
+HTTPS image URL. Removing the banner restores the first hero section image
+or the event banner.
 
 Add, edit, remove, or reorder sections. Available sections include Hero,
 About, Event Schedule, Speakers and Guests, Sponsors, Venue Details, FAQs,
@@ -294,12 +296,11 @@ and Contact Information. Each section supports an image and structured items.
 **Live preview** shows unsaved changes. Its Desktop, Tablet, and Mobile
 presets use layouts at 960, 720, and 390 pixels and scale to fit the editor.
 Choose **Save landing page** to persist the changes. The organizer preview
-uses the reusable `LandingPageRenderer` component, which will also serve
-the attendee-facing page when publishing is added.
+and the public event page share the `LandingPageRenderer` component.
 
 `PATCH /api/events/:id/landing-page` accepts the revision from
 `GET /api/events/:id` and one or more of `heading`, `description`,
-`highlights`, `theme`, and `sections`. Theme updates can include any of
+`highlights`, `banner`, `theme`, and `sections`. Theme updates can include any of
 `accent`, `background`, `text`, and `font` (`sans`, `serif`, or `mono`).
 The API validates and saves the changes together, preserving settings outside
 the request. Reload the event if a newer revision causes a 409 response.

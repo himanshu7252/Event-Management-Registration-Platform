@@ -1,3 +1,4 @@
+import ImageField from '../common/ImageField.jsx';
 import { colorLabels, hasLowContrast, headingLimit, landingFonts, renderTheme } from '../../utils/landing-appearance.js';
 
 function AppearanceField({ name, label, error, hint, children }) {
@@ -13,7 +14,7 @@ function AppearanceField({ name, label, error, hint, children }) {
   );
 }
 
-export default function LandingAppearance({ value, onChange, errors }) {
+export default function LandingAppearance({ value, onChange, bannerFile, onBannerFileChange, errors }) {
   const colors = renderTheme(value.theme);
   function changeTheme(key, setting) {
     onChange({ theme: { ...value.theme, [key]: setting } });
@@ -53,6 +54,9 @@ export default function LandingAppearance({ value, onChange, errors }) {
         {(field) => <textarea {...field} className="form-control" rows={3} value={value.description} maxLength={5000}
           onChange={(event) => onChange({ description: event.target.value })} />}
       </AppearanceField>
+      <ImageField name="landingBanner" label="Landing page banner" urlLabel="Landing page banner URL"
+        url={value.banner} file={bannerFile} error={errors.banner} onFileChange={onBannerFileChange}
+        onUrlChange={(banner) => onChange({ banner })} />
       <AppearanceField name="highlights" label="Highlights"
         hint="One per line. Up to 12 highlights of 150 characters each."
         error={errors.highlights || Object.entries(errors).find(([key]) => key.startsWith('highlights.'))?.[1]}>

@@ -11,6 +11,7 @@ import SectionEditor from '../../components/landing/SectionEditor.jsx';
 import { useAuth } from '../../context/auth-context.js';
 import { useWorkspaceData } from '../../hooks/useWorkspaceData.js';
 import { appearanceChanges, appearanceErrors, highlightLines, pageAppearance } from '../../utils/landing-appearance.js';
+import { imageFileError, isHttpsImageUrl } from '../../utils/images.js';
 import { eventSections, newSection, sectionErrors, sectionKinds, sectionLimit } from '../../utils/landing-sections.js';
 import '../../styles/landing-page.css';
 
@@ -46,6 +47,7 @@ function LandingBuilder({ event, path, onReload }) {
   const { request } = useAuth();
   const [saved, setSaved] = useState(event);
   const [appearance, setAppearance] = useState(() => pageAppearance(event.landingPage));
+  const [bannerFile, setBannerFile] = useState(null);
   const [sections, setSections] = useState(() => eventSections(event));
   const [selected, setSelected] = useState(() => eventSections(event)[0]?.id);
   const [type, setType] = useState('hero');
@@ -59,12 +61,13 @@ function LandingBuilder({ event, path, onReload }) {
 
   const index = sections.findIndex((section) => section.id === selected);
   const storedSections = eventSections(saved);
-  const hasFiles = Object.keys(files).length > 0;
-  const sectionsChanged = hasFiles || JSON.stringify(sections) !== JSON.stringify(storedSections);
+  const hasSectionFiles = Object.keys(files).length > 0;
+  const hasFiles = Boolean(bannerFile) || hasSectionFiles;
+  const sectionsChanged = hasSectionFiles || JSON.stringify(sections) !== JSON.stringify(storedSections);
   const appearancePatch = appearanceChanges(appearance, saved.landingPage);
-  const hasChanges = sectionsChanged || Object.keys(appearancePatch).length > 0;
+  const hasChanges = Boolean(bannerFile) || sectionsChanged || Object.keys(appearancePatch).length > 0;
   const previewPage = {
-    ...saved.landingPage, ...appearance, sections, highlights: highlightLines(appearance.highlights),
+    ...saved.landingPage, ...appearance, banner: appearance.banner.trim(), sections, highlights: highlightLines(appearance.highlights),
   };
   const readOnly = saved.status === 'cancelled';
 
@@ -126,6 +129,9 @@ function LandingBuilder({ event, path, onReload }) {
       ...appearanceErrors(appearance, appearancePatch),
       ...(sectionsChanged && sectionErrors(sections, files)),
     };
+    const bannerError = bannerFile ? imageFileError(bannerFile)
+      : appearancePatch.banner && !isHttpsImageUrl(appearancePatch.banner) ? 'Enter an HTTPS image URL without credentials.' : '';
+    if (bannerError) errors.banner = bannerError;
     if (Object.keys(errors).length) {
       showProblem('Check the highlighted fields and try again.', errors);
       return;
@@ -136,23 +142,32 @@ function LandingBuilder({ event, path, onReload }) {
     setPending(true);
     changed();
     const outgoing = [...sections];
-    let uploadingIndex;
+    const data = { revision: saved.revision ?? 0, ...appearancePatch, ...(sectionsChanged && { sections: outgoing }) };
+    let uploadingField;
 
     try {
       for (const [position, section] of outgoing.entries()) {
         if (!files[section.id]) continue;
-        uploadingIndex = position;
+        uploadingField = `sections.${position}.image`;
         const image = await uploadImage(request, files[section.id], 'landing-page', controller.signal);
         if (controller.signal.aborted) return;
         outgoing[position] = { ...section, image };
         changeSection(section.id, { image });
         chooseFile(section.id, null);
       }
-      uploadingIndex = undefined;
+      if (bannerFile) {
+        uploadingField = 'banner';
+        const banner = await uploadImage(request, bannerFile, 'landing-page', controller.signal);
+        if (controller.signal.aborted) return;
+        data.banner = banner;
+        setAppearance((current) => ({ ...current, banner }));
+        setBannerFile(null);
+      }
+      uploadingField = undefined;
 
       const { event: updated } = await request(path + '/landing-page', {
         method: 'PATCH',
-        data: { revision: saved.revision ?? 0, ...appearancePatch, ...(sectionsChanged && { sections: outgoing }) },
+        data,
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -164,8 +179,9 @@ function LandingBuilder({ event, path, onReload }) {
       if (controller.signal.aborted) return;
       const response = error.response;
       const text = response?.data?.message || 'Couldn’t save changes. Check your connection and try again.';
-      if (uploadingIndex !== undefined) {
-        showProblem('Check the section image and try again.', { [`sections.${uploadingIndex}.image`]: text });
+      if (uploadingField) {
+        const label = uploadingField === 'banner' ? 'landing page banner' : 'section image';
+        showProblem(`Check the ${label} and try again.`, { [uploadingField]: text });
       } else {
         showProblem(text, response?.data?.errors || {}, response?.status === 409);
       }
@@ -190,7 +206,8 @@ function LandingBuilder({ event, path, onReload }) {
           )}
           {message && <p className="event-success" role="status">{message}</p>}
           <fieldset className="landing-controls" disabled={pending}>
-            <LandingAppearance value={appearance} errors={problem?.fields || {}}
+            <LandingAppearance value={appearance} errors={problem?.fields || {}} bannerFile={bannerFile}
+              onBannerFileChange={(file) => { setBannerFile(file); changed(); }}
               onChange={(patch) => { setAppearance((current) => ({ ...current, ...patch })); changed(); }} />
             <section className="card workspace-panel landing-outline">
               <h2>Page sections</h2>
@@ -220,7 +237,7 @@ function LandingBuilder({ event, path, onReload }) {
         </form>
       )}
 
-      <LandingPreview event={saved} page={previewPage} imageFiles={files} />
+      <LandingPreview event={saved} page={previewPage} imageFiles={files} bannerFile={bannerFile} />
     </div>
   );
 }

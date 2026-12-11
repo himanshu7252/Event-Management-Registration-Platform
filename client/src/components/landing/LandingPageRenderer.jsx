@@ -45,7 +45,7 @@ function SectionContent({ section, file, children, fallback }) {
   );
 }
 
-function HeroSection({ section = {}, event, page, primary, file }) {
+function HeroSection({ section = {}, event, page, primary, file, bannerFile }) {
   const date = new Intl.DateTimeFormat(undefined, {
     dateStyle: 'medium', timeStyle: 'short', timeZone: event.timeZone || 'UTC',
   }).format(new Date(event.startTime));
@@ -53,10 +53,12 @@ function HeroSection({ section = {}, event, page, primary, file }) {
   const heading = (primary && page.heading?.trim()) || section.heading?.trim() || event.name;
   const description = (primary && page.description?.trim()) || section.description?.trim() || event.description;
   const highlights = primary ? page.highlights || [] : [];
+  const banner = primary && isHttpsImageUrl(page.banner) ? page.banner : undefined;
+  const previewBanner = primary && !imageFileError(bannerFile) ? bannerFile : undefined;
   const venue = event.eventMode === 'online' ? 'Online event' : event.venue;
   return (
     <section className="landing-section landing-hero">
-      <SectionImage url={section.image || page.banner || event.banner} file={file} label={heading} />
+      <SectionImage url={banner || section.image || event.banner} file={previewBanner || (banner ? undefined : file)} label={heading} />
       <div className="landing-hero-copy">
         {primary && <SectionImage url={event.logo} label={event.name + ' logo'} className="landing-event-logo" />}
         <Heading>{heading}</Heading>
@@ -131,7 +133,7 @@ const renderers = {
   contact: ContactSection,
 };
 
-export default function LandingPageRenderer({ event, page = event.landingPage || {}, imageFiles = {}, children }) {
+export default function LandingPageRenderer({ event, page = event.landingPage || {}, imageFiles = {}, bannerFile, children }) {
   const theme = renderTheme(page.theme);
   const sections = page.sections || [];
   const heroIndex = sections.findIndex((section) => section.type === 'hero');
@@ -144,11 +146,11 @@ export default function LandingPageRenderer({ event, page = event.landingPage ||
   return (
     <article className="landing-page" style={style}>
       <div className="landing-renderer">
-        {heroIndex === -1 && <HeroSection event={event} page={page} primary />}
+        {heroIndex === -1 && <HeroSection event={event} page={page} primary bannerFile={bannerFile} />}
         {sections.map((section, index) => {
           const Section = renderers[section.type];
           return Section && <Section key={section.id} section={section} event={event} page={page}
-            file={imageFiles[section.id]} primary={index === heroIndex} />;
+            file={imageFiles[section.id]} primary={index === heroIndex} bannerFile={bannerFile} />;
         })}
         {children}
       </div>
