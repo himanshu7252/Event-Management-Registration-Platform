@@ -118,7 +118,9 @@ function TicketEditor({ event, path, onReload }) {
     setProblem(null);
 
     try {
-      const { event: updated } = await request(path, { method: 'PATCH', data: result.payload, signal: controller.signal });
+      const { event: updated } = await request(path, {
+        method: 'PATCH', data: result.payload, signal: controller.signal, timeout: 15000,
+      });
       if (controller.signal.aborted) return;
       setSaved(updated);
       setSettings(ticketSettings(updated));
@@ -127,10 +129,19 @@ function TicketEditor({ event, path, onReload }) {
       if (controller.signal.aborted) return;
       const response = error.response;
       const fields = response?.data?.errors ?? {};
+      const timedOut = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT';
+      let message = response?.data?.message || 'Couldn’t save ticket settings. Try again.';
+      if (timedOut) {
+        message = 'Saving took longer than expected. Reload the event to check the saved settings.';
+      } else if (!response) {
+        message = 'Couldn’t reach EventFlow. Check your connection and try again.';
+      } else if (response.status === 503) {
+        message = 'The API is temporarily unavailable. Try saving again in a moment.';
+      }
       setProblem({
-        message: response?.data?.message || 'Couldn’t save ticket settings. Try again.',
+        message,
         fields,
-        conflict: response?.status === 409 && Object.keys(fields).length === 0,
+        reload: timedOut || (response?.status === 409 && Object.keys(fields).length === 0),
       });
     } finally {
       operation.current = null;
@@ -145,7 +156,7 @@ function TicketEditor({ event, path, onReload }) {
         {problem && <div className="form-notice" role="alert">
           <CircleAlert size={18} aria-hidden="true" />
           <div>{errors.ticketCategories || problem.message}
-            {problem.conflict && <button type="button" className="btn btn-link p-0 ms-2" onClick={onReload}>Reload event</button>}
+            {problem.reload && <button type="button" className="btn btn-link p-0 ms-2" onClick={onReload}>Reload event</button>}
           </div>
         </div>}
         <fieldset className="ticket-settings-grid" disabled={pending || cancelled}>

@@ -23,6 +23,9 @@ async function openDatabase() {
 }
 
 app.use(async (request, response) => {
+  // Express can answer the browser's CORS preflight without a database connection.
+  if (request.method === 'OPTIONS' && api) return api(request, response);
+
   try {
     if (configurationError) throw configurationError;
     if (!connecting && (!initialized || !isDatabaseReady())) {
