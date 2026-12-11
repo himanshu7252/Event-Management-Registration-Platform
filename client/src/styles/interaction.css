@@ -1,0 +1,40 @@
+/* Pressing compresses the surface. The release curve returns through its resting size. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, a.btn, input[type="file"], .workspace-nav a, .event-settings-nav a, .landing-faq summary) {
+    transition: scale 440ms cubic-bezier(.16, 1.6, .48, 1),
+      translate 320ms cubic-bezier(.2, .8, .4, 1),
+      background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 180ms ease;
+  }
+
+  @media (hover: hover) {
+    :is(button, a.btn, input[type="file"], .workspace-nav a, .event-settings-nav a, .landing-faq summary):hover:not(:disabled, .disabled, [aria-disabled="true"]) {
+      translate: 0 -2px;
+      scale: 1.025;
+    }
+    .hero-calendar { transition: transform 560ms cubic-bezier(.16, 1.35, .48, 1); }
+    .hero-visual:hover .hero-calendar { transform: translateY(-6%) rotate(-7deg); }
+  }
+
+  :is(button, a.btn, input[type="file"], .workspace-nav a, .event-settings-nav a, .landing-faq summary):active:not(:disabled, .disabled, [aria-disabled="true"]) {
+    translate: 0 1px;
+    scale: .94 .91;
+    transition-duration: 95ms, 95ms, 120ms, 120ms, 120ms, 120ms;
+  }
+
+  :where(.event-row, .recent-row, .public-ticket) { transition: background-color 160ms ease, border-color 160ms ease; }
+}
+
+:where(.event-row, .recent-row):focus-within { background: color-mix(in srgb, var(--accent-tint) 70%, transparent); }
+:where(.event-row, .recent-row):hover { background: color-mix(in srgb, var(--accent-tint) 45%, transparent); }
+.public-ticket:has(input:checked),
+.public-ticket:not(:has(input:disabled)):hover {
+  background-color: color-mix(in srgb, var(--landing-primary) 13%, var(--landing-surface));
+}
+.public-ticket:focus-within { outline: 2px solid var(--landing-primary); outline-offset: 2px; }
+
+button:disabled, .btn.disabled, .btn[aria-disabled="true"] { cursor: default; }
+.eventflow-secondary[aria-pressed="true"] { box-shadow: var(--clay-inset); }
+.btn:focus-visible, .landing-faq summary:focus-visible {
+  outline: 2px solid var(--neon-rose);
+  outline-offset: 3px;
+}
