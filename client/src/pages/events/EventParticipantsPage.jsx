@@ -126,7 +126,7 @@ function ParticipantList({ path, linkBase, timeZone, params, page, onPage }) {
   const query = new URLSearchParams(params);
   query.set('page', String(page));
   const { data, loading, error, reload } = useWorkspaceData(path + '?' + query);
-  if (loading) return <WorkspaceLoading>Loading participants…</WorkspaceLoading>;
+  if (loading) return <WorkspaceLoading layout="list">Loading participants…</WorkspaceLoading>;
   if (error) return <WorkspaceError message="Couldn’t load participants." onRetry={reload} />;
   const { participants, pagination } = data;
   if (!participants.length) return <WorkspaceEmpty icon={Users}
@@ -196,7 +196,7 @@ function ParticipantDetails({ path, linkBase, timeZone }) {
   return (
     <>
       <Link className="auth-back" to={linkBase}><ArrowLeft size={16} aria-hidden="true" /> Back to participants</Link>
-      {loading && <WorkspaceLoading>Loading participant…</WorkspaceLoading>}
+      {loading && <WorkspaceLoading layout="form">Loading participant…</WorkspaceLoading>}
       {error && (error.response?.status === 404
         ? <WorkspaceError message="This participant is unavailable." />
         : <WorkspaceError message="Couldn’t load participant details." onRetry={reload} />)}

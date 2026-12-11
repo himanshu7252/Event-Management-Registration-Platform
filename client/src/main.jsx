@@ -5,6 +5,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import './styles/app.css';
 import './styles/workspace.css';
 import './styles/interaction.css';
+import './styles/loading.css';
 import App from './App.jsx';
 import AuthProvider from './context/AuthProvider.jsx';
 

@@ -256,7 +256,7 @@ export default function LandingPageEditor() {
         {event && <EventStatus status={event.status} />}
       </header>
       {event && <EventNavigation eventId={event.id} />}
-      {loading && <WorkspaceLoading>Loading landing page…</WorkspaceLoading>}
+      {loading && <WorkspaceLoading layout="form">Loading landing page…</WorkspaceLoading>}
       {error && ([400, 404].includes(error.response?.status)
         ? <WorkspaceError message="This event is unavailable." />
         : <WorkspaceError message="Couldn’t load the landing page." onRetry={reload} />)}

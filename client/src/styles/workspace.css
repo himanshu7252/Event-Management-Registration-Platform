@@ -42,7 +42,7 @@
 }
 .workspace-text-link:hover, .recent-row a:hover { text-decoration: underline; }
 
-.workspace-state, .workspace-empty {
+.workspace-empty {
   display: grid;
   justify-items: center;
   gap: .42rem;
@@ -50,8 +50,7 @@
   color: var(--muted);
   padding-block: 1.65rem;
 }
-.workspace-state svg, .workspace-empty svg { color: var(--accent); }
-.workspace-empty svg { margin-bottom: .2rem; }
+.workspace-empty svg { color: var(--accent); margin-bottom: .2rem; }
 .workspace-empty h3 { margin: 0; font-size: 1rem; color: var(--ink); }
 .workspace-empty p { margin: 0; font-size: .9rem; }
 .workspace-empty .btn { margin-top: .35rem; }

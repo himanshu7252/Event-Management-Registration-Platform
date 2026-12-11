@@ -52,7 +52,7 @@ function EditEventPage({ eventId }) {
         {event && <EventStatus status={event.status} />}
       </header>
       {event && <EventNavigation eventId={event.id} />}
-      {loading && <WorkspaceLoading>Loading event details…</WorkspaceLoading>}
+      {loading && <WorkspaceLoading layout="form">Loading event details…</WorkspaceLoading>}
       {error && ([400, 404].includes(error.response?.status)
         ? <WorkspaceError message="This event is unavailable." />
         : <WorkspaceError message="Couldn’t load the event. Check your connection and try again." onRetry={reload} />)}

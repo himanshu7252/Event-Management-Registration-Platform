@@ -34,10 +34,14 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/status" element={<ApiStatus />} />
       <Route path="/event/:slug" element={
-        <Suspense fallback={<WorkspaceLoading>Loading event…</WorkspaceLoading>}><PublicEventPage /></Suspense>
+        <Suspense fallback={
+          <main className="page-loading-shell page-loading-shell-wide"><WorkspaceLoading layout="event">Loading event…</WorkspaceLoading></main>
+        }><PublicEventPage /></Suspense>
       } />
       <Route path="/event/:slug/confirmation/:registrationId" element={
-        <Suspense fallback={<WorkspaceLoading>Loading confirmation…</WorkspaceLoading>}><RegistrationConfirmationPage /></Suspense>
+        <Suspense fallback={
+          <main className="page-loading-shell"><WorkspaceLoading>Loading confirmation…</WorkspaceLoading></main>
+        }><RegistrationConfirmationPage /></Suspense>
       } />
       <Route element={<ProtectedRoute guestOnly />}>
         <Route path="/login" element={<AuthPage key="login" mode="login" />} />
@@ -47,7 +51,7 @@ export default function App() {
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="events" element={<EventsPage />} />
-          <Route element={<Suspense fallback={<WorkspaceLoading>Loading event editor…</WorkspaceLoading>}><Outlet /></Suspense>}>
+          <Route element={<Suspense fallback={<WorkspaceLoading layout="form">Loading event editor…</WorkspaceLoading>}><Outlet /></Suspense>}>
             <Route path="events/new" element={<EventEditorPage />} />
             <Route path="events/:eventId" element={<EventManagementPage />} />
             <Route path="events/:eventId/edit" element={<EventEditorPage />} />

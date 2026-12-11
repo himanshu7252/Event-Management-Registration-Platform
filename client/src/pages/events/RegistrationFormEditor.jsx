@@ -224,7 +224,7 @@ export default function RegistrationFormEditor() {
         {event && <EventStatus status={event.status} />}
       </header>
       {event && <EventNavigation eventId={event.id} />}
-      {loading && <WorkspaceLoading>Loading registration form…</WorkspaceLoading>}
+      {loading && <WorkspaceLoading layout="form">Loading registration form…</WorkspaceLoading>}
       {error && ([400, 404].includes(error.response?.status)
         ? <WorkspaceError message="This event is unavailable." />
         : <WorkspaceError message="Couldn’t load the registration form." onRetry={reload} />)}

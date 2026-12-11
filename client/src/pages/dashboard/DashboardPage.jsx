@@ -83,7 +83,7 @@ export default function DashboardPage() {
         <div><h1>Workspace overview</h1><p>Welcome, {organization.name}.</p></div>
         <Link className="btn eventflow-button" to="/dashboard/events/new"><Plus size={19} aria-hidden="true" /> Create event</Link>
       </header>
-      {loading && <WorkspaceLoading>Loading your dashboard…</WorkspaceLoading>}
+      {loading && <WorkspaceLoading layout="dashboard">Loading your dashboard…</WorkspaceLoading>}
       {error && <WorkspaceError message="Couldn’t load the dashboard. Check your connection and try again." onRetry={reload} />}
       {data && (
         <>

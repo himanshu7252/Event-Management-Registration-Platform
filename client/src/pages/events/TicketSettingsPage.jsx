@@ -211,7 +211,7 @@ export default function TicketSettingsPage() {
         {event && <EventStatus status={event.status} />}
       </header>
       {event && <EventNavigation eventId={event.id} />}
-      {loading && <WorkspaceLoading>Loading ticket settings…</WorkspaceLoading>}
+      {loading && <WorkspaceLoading layout="form">Loading ticket settings…</WorkspaceLoading>}
       {error && ([400, 404].includes(error.response?.status)
         ? <WorkspaceError message="This event is unavailable." />
         : <WorkspaceError message="Couldn’t load ticket settings." onRetry={reload} />)}

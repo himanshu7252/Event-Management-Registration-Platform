@@ -15,7 +15,7 @@ export default function EventsPage() {
         <Link className="btn eventflow-button" to="/dashboard/events/new"><Plus size={19} aria-hidden="true" /> Create event</Link>
       </header>
       {state?.deletedEvent && <p className="event-success" role="status">Draft deleted. {state.deletedEvent}</p>}
-      {loading && <WorkspaceLoading>Loading events…</WorkspaceLoading>}
+      {loading && <WorkspaceLoading layout="list">Loading events…</WorkspaceLoading>}
       {error && <WorkspaceError message="Couldn’t load your events. Check your connection and try again." onRetry={reload} />}
       {data && (data.events.length ? <EventList events={data.events} label="Organization events" /> : (
         <WorkspaceEmpty icon={CalendarDays} title="No events yet">

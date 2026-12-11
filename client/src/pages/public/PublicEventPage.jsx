@@ -157,7 +157,7 @@ export default function PublicEventPage() {
         <div className="public-event-header-inner"><Brand /></div>
       </header>
       <main>
-        {!current && <div className="public-event-message"><WorkspaceLoading>Loading event…</WorkspaceLoading></div>}
+        {!current && <div className="page-loading-shell page-loading-shell-wide"><WorkspaceLoading layout="event">Loading event…</WorkspaceLoading></div>}
         {current?.error?.response?.status === 404 && (
           <div className="public-event-message">
             <section className="card workspace-panel public-event-unavailable">

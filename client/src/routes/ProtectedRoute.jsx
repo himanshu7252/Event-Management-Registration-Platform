@@ -1,5 +1,6 @@
-import { CircleAlert, LoaderCircle } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { Navigate, Outlet } from 'react-router-dom';
+import { WorkspaceLoading } from '../components/common/WorkspaceStates.jsx';
 import { useAuth } from '../context/auth-context.js';
 
 export default function ProtectedRoute({ guestOnly = false }) {
@@ -7,9 +8,8 @@ export default function ProtectedRoute({ guestOnly = false }) {
 
   if (status === 'checking') {
     return (
-      <main className="session-state" role="status">
-        <LoaderCircle className="session-spinner" aria-hidden="true" />
-        <span>Checking your session…</span>
+      <main className="session-state">
+        <WorkspaceLoading>Checking your session…</WorkspaceLoading>
       </main>
     );
   }
