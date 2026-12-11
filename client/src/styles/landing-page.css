@@ -20,7 +20,7 @@
   border-radius: .55rem;
   padding: .32rem;
 }
-.section-order .section-order-selected { background: var(--lavender); border-color: #cfc0f2; }
+.section-order .section-order-selected { background: var(--accent-tint); border-color: var(--accent-border); }
 .section-order-select {
   min-width: 0;
   display: grid;
@@ -36,11 +36,11 @@
 .section-order-select small { color: var(--muted); font-size: .73rem; }
 .section-order-actions { display: flex; gap: .23rem; }
 .section-icon-button { min-height: 2rem; width: 2rem; padding: 0; }
-.section-order-actions .section-icon-button:last-child, .section-item > .section-icon-button { color: #a12643; }
+.section-order-actions .section-icon-button:last-child, .section-item > .section-icon-button { color: var(--danger); }
 .section-add { display: flex; gap: .45rem; align-items: end; }
 .section-add > div { flex: 1; min-width: 0; }
 .section-add .form-label { font-size: .84rem; font-weight: 650; margin-bottom: .24rem; }
-.section-add .form-select { min-width: 0; min-height: 2.65rem; border-color: #d7cde8; font-size: .88rem; }
+.section-add .form-select { min-width: 0; min-height: 2.65rem; border-color: var(--field-border); font-size: .88rem; }
 .section-add .btn { font-size: .83rem; white-space: nowrap; }
 .section-items, .section-item-fields { display: grid; gap: .5rem; }
 .section-item {
@@ -78,17 +78,17 @@
   height: 100%;
   min-height: 2.35rem;
   padding: .12rem;
-  background: white;
+  background: var(--field-bg);
   border: 1px solid var(--border);
   border-radius: .35rem;
   cursor: pointer;
 }
 .landing-color-input .form-control { font-family: ui-monospace, monospace; padding-inline: .38rem; }
-.landing-contrast { margin: 0; color: #754b09; font-size: .85rem; }
+.landing-contrast { margin: 0; color: var(--warning); font-size: .85rem; }
 .landing-preview-header { display: grid; gap: .55rem; }
 .landing-devices { display: flex; flex-wrap: wrap; gap: .35rem; }
 .landing-devices .btn { min-height: 2.25rem; font-size: .83rem; padding: .25rem .5rem; }
-.landing-devices .btn[aria-pressed="true"] { background: var(--lavender); border-color: #a58bdf; }
+.landing-devices .btn[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent-border); }
 .landing-preview-viewport { overflow: hidden; min-width: 0; }
 .landing-preview-frame {
   position: relative;

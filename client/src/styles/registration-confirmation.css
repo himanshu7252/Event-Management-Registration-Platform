@@ -4,8 +4,7 @@
   display: grid;
   gap: 1.05rem;
   padding: clamp(1.1rem, 4.5vw, 2rem);
-  border-top: .3rem solid var(--purple);
-  box-shadow: 0 .5rem 2.5rem #2f20570e;
+  border-top: .3rem solid var(--accent);
 }
 .confirmation-heading { display: grid; gap: .35rem; justify-items: start; }
 .confirmation-check {
@@ -15,8 +14,8 @@
   height: 2.9rem;
   margin-bottom: .3rem;
   border-radius: .75rem;
-  background: #e9f7ef;
-  color: #246944;
+  background: var(--success-bg);
+  color: var(--success);
 }
 .confirmation-heading h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.15rem); font-weight: 770; letter-spacing: -.028em; }
 .confirmation-heading h1:focus { outline: 0; }
@@ -26,11 +25,11 @@
   gap: .18rem;
   padding: .8rem .95rem;
   border-radius: .65rem;
-  border-inline-start: .25rem solid var(--purple);
-  background: var(--lavender);
+  border-inline-start: .25rem solid var(--accent);
+  background: var(--accent-tint);
   overflow-wrap: anywhere;
 }
-.confirmation-id span { color: var(--purple-dark); font-weight: 700; font-size: .86rem; }
+.confirmation-id span { color: var(--accent-text); font-weight: 700; font-size: .86rem; }
 .confirmation-id strong { font-family: ui-monospace, monospace; color: var(--ink); }
 .confirmation-details { display: grid; gap: .65rem; margin: 0; }
 .confirmation-details > div { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); gap: .25rem .6rem; }

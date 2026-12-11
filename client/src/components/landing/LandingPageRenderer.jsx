@@ -1,7 +1,7 @@
 import { CalendarDays, MapPin, Video } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { imageFileError, isHttpsImageUrl } from '../../utils/images.js';
-import { landingFonts, renderTheme } from '../../utils/landing-appearance.js';
+import { landingFonts, renderTheme, themeColorScheme } from '../../utils/landing-appearance.js';
 import '../../styles/landing-renderer.css';
 
 function SectionImage({ url, file, label, className = 'landing-image' }) {
@@ -137,14 +137,16 @@ export default function LandingPageRenderer({ event, page = event.landingPage ||
   const theme = renderTheme(page.theme);
   const sections = page.sections || [];
   const heroIndex = sections.findIndex((section) => section.type === 'hero');
+  const colorScheme = themeColorScheme(theme.background);
   const style = {
+    colorScheme,
     '--landing-primary': theme.accent,
     '--landing-background': theme.background,
     '--landing-text': theme.text,
     '--landing-font': landingFonts[theme.font].family,
   };
   return (
-    <article className="landing-page" style={style}>
+    <article className="landing-page" data-bs-theme={colorScheme} style={style}>
       <div className="landing-renderer">
         {heroIndex === -1 && <HeroSection event={event} page={page} primary bannerFile={bannerFile} />}
         {sections.map((section, index) => {

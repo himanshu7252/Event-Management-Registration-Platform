@@ -10,11 +10,11 @@
   grid-template-rows: 1fr auto;
   gap: .45rem;
   min-width: 0;
-  background: white;
+  background: linear-gradient(145deg, #243e4b, var(--surface) 78%);
   overflow-wrap: anywhere;
 }
 .management-metric dt { display: flex; align-items: center; gap: .46rem; color: var(--muted); font-size: .88rem; }
-.management-metric dt svg { flex: none; color: var(--purple); }
+.management-metric dt svg { flex: none; color: var(--accent); }
 .management-metric dd { margin: 0; font-size: clamp(1.3rem, 4vw, 2rem); font-weight: 760; line-height: 1.05; }
 .management-grid { display: grid; gap: .85rem; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); align-items: start; }
 .management-panel { display: grid; gap: .72rem; min-width: 0; }
@@ -35,29 +35,46 @@
 .management-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
 .management-restricted { padding-top: .7rem; border-top: 1px solid var(--border); }
 .management-danger {
+  --bs-btn-color: var(--danger);
+  --bs-btn-bg: var(--danger-bg);
+  --bs-btn-border-color: var(--danger-border);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: #53253e;
+  --bs-btn-hover-border-color: var(--danger);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: #53253e;
+  --bs-btn-active-border-color: var(--danger);
+  --bs-btn-disabled-color: var(--danger);
+  --bs-btn-disabled-bg: var(--danger-bg);
+  --bs-btn-disabled-border-color: var(--danger-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: .38rem;
-  color: #8e233b;
-  border: 1px solid #e1aab7;
-  background: white;
-  border-radius: .6rem;
+  border-radius: .85rem;
   font-weight: 670;
+  box-shadow: var(--clay-shadow);
 }
-.management-danger:hover, .management-danger:focus-visible { color: #771b31; border-color: #a9334e; background: #fff1f4; }
-.management-danger-solid { color: white; border-color: #8e233b; background: #8e233b; }
-.management-danger-solid:hover, .management-danger-solid:focus-visible { color: white; border-color: #771b31; background: #771b31; }
+.management-danger-solid {
+  --bs-btn-color: #2e1020;
+  --bs-btn-bg: var(--danger);
+  --bs-btn-border-color: var(--danger);
+  --bs-btn-hover-color: #2e1020;
+  --bs-btn-hover-bg: #ffb6d6;
+  --bs-btn-active-color: #2e1020;
+  --bs-btn-active-bg: #ffb6d6;
+}
 .management-dialog {
   width: min(28rem, calc(100vw - 2rem));
   padding: 1.25rem;
   border: 1px solid var(--border);
   border-radius: .9rem;
-  box-shadow: 0 .8rem 2.5rem #211a3240;
+  background: var(--surface);
+  box-shadow: var(--clay-shadow);
 }
 .management-dialog h2 { margin-bottom: .5rem; }
 .management-dialog p { color: var(--muted); }
-.management-dialog::backdrop { background: #211a3270; }
+.management-dialog::backdrop { background: #07080caa; }
 
 @media (max-width: 900px) {
   .management-grid { grid-template-columns: minmax(0, 1fr); }

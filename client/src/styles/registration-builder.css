@@ -31,7 +31,7 @@
 .registration-field-list strong { font-size: .88rem; }
 .registration-field-list small { color: var(--muted); font-size: .78rem; }
 .registration-field-list .registration-fixed-field { padding: .55rem; background: var(--workspace-bg); }
-.registration-field-list .registration-field-selected { background: var(--lavender); border-color: #cfc0f2; }
+.registration-field-list .registration-field-selected { background: var(--accent-tint); border-color: var(--accent-border); }
 .registration-field-select {
   min-width: 0;
   display: grid;
@@ -44,12 +44,12 @@
 }
 .registration-add, .registration-option { display: flex; gap: .5rem; align-items: end; }
 .registration-add > div, .registration-option > div { flex: 1; min-width: 0; }
-.registration-remove { width: 2rem; min-height: 2rem; padding: 0; color: #a12643; }
+.registration-remove { width: 2rem; min-height: 2rem; padding: 0; color: var(--danger); }
 .registration-option .registration-remove { margin-bottom: .28rem; }
 .registration-options { display: grid; gap: .5rem; min-width: 0; }
 .registration-options legend { float: none; width: auto; margin: 0; font-size: .89rem; font-weight: 700; }
 .registration-add-option, .registration-save { justify-self: start; }
-.registration-required input:checked { background-color: var(--purple); border-color: var(--purple); }
+.registration-required input:checked { background-color: var(--accent); border-color: var(--accent); }
 
 @media (min-width: 1001px) {
   .registration-preview { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }

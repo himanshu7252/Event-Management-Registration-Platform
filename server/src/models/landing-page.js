@@ -28,9 +28,9 @@ const landingPageSchema = new Schema({
   highlights: [{ type: String, trim: true, maxlength: landingLimits.heading }],
   banner: { type: String, trim: true, maxlength: landingLimits.image },
   theme: {
-    accent: { type: String, match: landingColorPattern, default: '#5439ad' },
-    background: { type: String, match: landingColorPattern, default: '#f8f7fc' },
-    text: { type: String, match: landingColorPattern, default: '#211a32' },
+    accent: { type: String, match: landingColorPattern, default: '#008fbe' },
+    background: { type: String, match: landingColorPattern, default: '#151619' },
+    text: { type: String, match: landingColorPattern, default: '#f5f8fa' },
     font: { type: String, enum: landingFonts, default: 'sans' },
   },
   sections: { type: [landingSectionSchema], validate: limitedUniqueIds(landingLimits.sections) },

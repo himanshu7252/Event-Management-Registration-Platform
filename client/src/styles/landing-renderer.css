@@ -6,6 +6,7 @@
   min-width: 0;
 }
 .landing-renderer {
+  --landing-surface: color-mix(in srgb, var(--landing-background) 94%, var(--landing-text));
   --landing-border: color-mix(in srgb, var(--landing-text) 21%, var(--landing-background));
   max-width: 70rem;
   margin-inline: auto;
@@ -17,7 +18,9 @@
   min-width: 0;
   padding: 1.25rem;
   border: 1px solid var(--landing-border);
-  border-radius: .85rem;
+  border-radius: 1.4rem;
+  background: var(--landing-surface);
+  box-shadow: .35rem .55rem 1rem #0002, inset .1rem .15rem .28rem #ffffff18, inset -.12rem -.2rem .44rem #0002;
   overflow-wrap: anywhere;
 }
 .landing-section h2 { margin: 0 0 .45rem; font-size: 1.35rem; font-weight: 750; letter-spacing: -.02em; }

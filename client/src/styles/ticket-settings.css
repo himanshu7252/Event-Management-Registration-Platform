@@ -45,7 +45,7 @@
 }
 .ticket-category-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .5rem; }
 .ticket-category-footer { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .5rem; }
-.ticket-category-footer .btn { min-height: 2.15rem; font-size: .82rem; color: #a12643; }
+.ticket-category-footer .btn { min-height: 2.15rem; font-size: .82rem; color: var(--danger); }
 .ticket-add { justify-self: start; }
 .ticket-save { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
 

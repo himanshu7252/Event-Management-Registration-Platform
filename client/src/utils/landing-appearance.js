@@ -4,7 +4,7 @@ export const landingFonts = {
   mono: { label: 'Monospace', family: 'ui-monospace, monospace' },
 };
 
-const defaultTheme = { accent: '#5439ad', background: '#f8f7fc', text: '#211a32', font: 'sans' };
+const defaultTheme = { accent: '#008fbe', background: '#151619', text: '#f5f8fa', font: 'sans' };
 export const colorLabels = { accent: 'Primary color', background: 'Background color', text: 'Text color' };
 export const highlightLimit = 12;
 export const headingLimit = 150;
@@ -12,10 +12,12 @@ export const isHexColor = (value) => typeof value === 'string' && /^#[a-f0-9]{6}
 
 export function renderTheme(theme = {}) {
   const color = (key) => isHexColor(theme[key]) ? theme[key].trim().toLowerCase() : defaultTheme[key];
+  const background = color('background');
+  const text = isHexColor(theme.text) ? color('text') : (themeColorScheme(background) === 'dark' ? defaultTheme.text : '#18232b');
   return {
     accent: color('accent'),
-    background: color('background'),
-    text: color('text'),
+    background,
+    text,
     font: Object.hasOwn(landingFonts, theme.font) ? theme.font : defaultTheme.font,
   };
 }
@@ -52,7 +54,7 @@ export function appearanceChanges(appearance, storedPage) {
 export function appearanceErrors(appearance, patch) {
   const errors = {};
   for (const key of Object.keys(colorLabels)) {
-    if (!isHexColor(appearance.theme[key])) errors['theme.' + key] = 'Enter a six-digit hex color, such as #5439ad.';
+    if (!isHexColor(appearance.theme[key])) errors['theme.' + key] = 'Enter a six-digit hex color, such as #008fbe.';
   }
   if (patch.highlights?.length > highlightLimit) errors.highlights = 'Use up to 12 highlights.';
   else if (patch.highlights?.some((line) => line.length > headingLimit)) errors.highlights = 'Keep each highlight to 150 characters.';
@@ -65,6 +67,10 @@ function luminance(color) {
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+export function themeColorScheme(background) {
+  return luminance(background) < 0.179 ? 'dark' : 'light';
 }
 
 export function hasLowContrast(theme) {

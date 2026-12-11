@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Brand from '../components/common/Brand.jsx';
 import { useAuth } from '../context/auth-context.js';
@@ -28,7 +28,15 @@ export default function HomePage() {
           </div>
           <div className="hero-visual" aria-hidden="true">
             <div className="hero-orbit" />
-            <div className="hero-calendar"><CalendarDays size={82} strokeWidth={1.25} /></div>
+            <div className="hero-calendar">
+              <CalendarDays strokeWidth={1.8} />
+              <div className="hero-calendar-grid">
+                <span /><span /><span /><span />
+                <span /><span /><span /><span />
+                <span /><span /><span /><span />
+              </div>
+              <div className="hero-calendar-check"><Check strokeWidth={2.4} /></div>
+            </div>
           </div>
         </section>
       </main>

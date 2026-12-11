@@ -10,5 +10,5 @@
 }
 .dynamic-choice input { flex: none; }
 .dynamic-choice label { overflow-wrap: anywhere; }
-.dynamic-choice input:checked { border-color: var(--purple); background-color: var(--purple); }
+.dynamic-choice input:checked { border-color: var(--accent); background-color: var(--accent); }
 .dynamic-submit { justify-self: start; }

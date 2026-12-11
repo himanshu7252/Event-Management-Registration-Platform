@@ -24,7 +24,7 @@ const sectionSchema = z.strictObject({
   items: z.array(itemSchema).max(landingLimits.items).refine(uniqueIds, 'Item IDs must be unique.').default([]),
 });
 
-const color = z.string().trim().regex(landingColorPattern, 'Use a six-digit hex color, such as #5439ad.').toLowerCase();
+const color = z.string().trim().regex(landingColorPattern, 'Use a six-digit hex color, such as #008fbe.').toLowerCase();
 const theme = z.strictObject({
   accent: color.optional(),
   background: color.optional(),

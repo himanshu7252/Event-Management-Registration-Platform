@@ -285,7 +285,8 @@ Open an event in the dashboard and choose **Landing page**. Set the primary,
 background, and text colors with the color pickers or six-digit hex values.
 Choose a font and customize the page heading, description, and highlights.
 Use one line per highlight. A blank page heading falls back to the hero
-section heading or event name. Upload a **Landing page banner** or paste an
+section heading or event name. New events start with the EventFlow dark theme.
+Upload a **Landing page banner** or paste an
 HTTPS image URL. Removing the banner restores the first hero section image
 or the event banner.
 
