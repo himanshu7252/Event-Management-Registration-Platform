@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { imageAccept, imageFileError, isHttpsImageUrl } from '../../utils/images.js';
+import { imageAccept, imageFileError, imageUploadLimitMb, isHttpsImageUrl } from '../../utils/images.js';
 
 export default function ImageField({ name, label, urlLabel, url, file, onUrlChange, onFileChange, error }) {
   const id = useId();
@@ -41,7 +41,7 @@ export default function ImageField({ name, label, urlLabel, url, file, onUrlChan
         aria-describedby={`${id}-hint${message ? ` ${id}-error` : ''}`}
         onChange={(event) => { setUnavailableSource(null); onFileChange(event.target.files?.[0] || null); }}
       />
-      <small className="field-hint" id={`${id}-hint`}>JPG, PNG or WebP · Up to 5 MB</small>
+      <small className="field-hint" id={`${id}-hint`}>JPG, PNG or WebP · Up to {imageUploadLimitMb} MB</small>
       {message && <small className="field-error" id={`${id}-error`}>{message}</small>}
       {canPreview && (
         <div className="image-field-preview">

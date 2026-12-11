@@ -1,9 +1,38 @@
 # Deploy EventFlow
 
-The repository contains a Render Blueprint and a Vercel configuration.
-Provider setup and browser checks on the hosted URLs are pending account
-access and approval to deploy. Use the local setup in the README to run
-the full application before deploying.
+Both EventFlow services are deployed to Vercel. The production services use a
+dedicated database named `eventflow_vercel`.
+
+- [Production frontend](https://eventflow-frontend-pi.vercel.app)
+- [Production API health check](https://eventflow-backend-two.vercel.app/api/health)
+- [Vercel workspace](https://vercel.com/himanshujangid7252-5257s-projects)
+
+## Deploy both services to Vercel from the terminal
+
+1. Sign in with `npx vercel login` and confirm the account using
+   `npx vercel whoami`. Link `server` and `client` to separate Vercel projects
+   in the same workspace. Run `npx vercel link --cwd server` and
+   `npx vercel link --cwd client` from the repository root.
+2. In the backend project's production environment, set `MONGO_URI`,
+   `MONGO_DB_NAME`, `JWT_SECRET`, `CLIENT_URL`, and `TRUST_PROXY_HOPS=1`.
+   Use a dedicated hosted database and a fresh signing secret. Set `CLIENT_URL`
+   to the frontend's full production origin. Atlas needs to accept connections
+   from the Vercel function, and the database must be a replica set.
+3. Add the Cloudinary and SMTP values from `server/.env.example` as backend
+   environment variables. Mailtrap Sandbox captures demo confirmations.
+   Configure a live SMTP provider for delivery to participant inboxes.
+4. Deploy the backend with `npx vercel --prod --cwd server` and verify that
+   `/api/health` returns HTTP 200. The Vercel function uses `server/index.js`
+   and keeps confirmation mail running after returning a registration receipt.
+5. Set the frontend's production `VITE_API_URL` to the backend URL followed by
+   `/api`, and `VITE_IMAGE_UPLOAD_LIMIT_MB` to `4`. Vercel limits function
+   payloads to 4.5 MB, including multipart overhead. Deploy the frontend with
+   `npx vercel --prod --cwd client`. Check the system status page, refresh a
+   deep link, and run the organizer and public registration flow.
+
+[Vercel CLI deployment](https://vercel.com/docs/projects/deploy-from-cli) ·
+[Express on Vercel](https://vercel.com/docs/frameworks/backend/express) ·
+[Vercel function limits](https://vercel.com/docs/functions/limitations)
 
 ## Express API on Render
 

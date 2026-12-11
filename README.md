@@ -4,6 +4,9 @@ EventFlow is a MERN platform for organizations to publish events, accept free
 registrations, and manage their participant lists. It implements the nine
 core modules in the Addon Shareware hiring assignment.
 
+[Live EventFlow](https://eventflow-frontend-pi.vercel.app) ·
+[API health](https://eventflow-backend-two.vercel.app/api/health)
+
 [Local setup](#run-locally) · [Demo credentials](#reviewer-demo-account) ·
 [Database model](#database-design) · [API reference](docs/api.md) ·
 [Acceptance tests](docs/test-cases.md) · [Deployment](docs/deployment.md) ·
@@ -490,5 +493,5 @@ record ID, and `/export` uses the same filters without pagination.
   status remains pending and the registration receipt remains available.
 - Rate limits are held in memory by each API process. A multi-instance
   deployment needs a shared rate-limit store.
-- Render and Vercel files are prepared. Hosted smoke checks require deployed
-  services. See the [deployment guide](docs/deployment.md).
+- Vercel-hosted image uploads use a 4 MB limit. See the
+  [deployment guide](docs/deployment.md).
