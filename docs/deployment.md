@@ -7,12 +7,22 @@ dedicated database named `eventflow_vercel`.
 - [Production API health check](https://eventflow-backend-two.vercel.app/api/health)
 - [Vercel workspace](https://vercel.com/himanshujangid7252-5257s-projects)
 
+## Vercel project settings
+
+Both Vercel projects build the `main` branch from GitHub. Set each project's
+**Root Directory** to the folder that contains its `package.json` and
+`vercel.json`.
+
+| Vercel project | Root directory |
+| --- | --- |
+| `eventflow-frontend` | `client` |
+| `eventflow-backend` | `server` |
+
 ## Deploy both services to Vercel from the terminal
 
 1. Sign in with `npx vercel login` and confirm the account using
-   `npx vercel whoami`. Link `server` and `client` to separate Vercel projects
-   in the same workspace. Run `npx vercel link --cwd server` and
-   `npx vercel link --cwd client` from the repository root.
+   `npx vercel whoami`. Run the deployment commands from the repository root.
+   Each command selects its project explicitly.
 2. In the backend project's production environment, set `MONGO_URI`,
    `MONGO_DB_NAME`, `JWT_SECRET`, `CLIENT_URL`, and `TRUST_PROXY_HOPS=1`.
    Use a dedicated hosted database and a fresh signing secret. Set `CLIENT_URL`
@@ -21,14 +31,16 @@ dedicated database named `eventflow_vercel`.
 3. Add the Cloudinary and SMTP values from `server/.env.example` as backend
    environment variables. Mailtrap Sandbox captures demo confirmations.
    Configure a live SMTP provider for delivery to participant inboxes.
-4. Deploy the backend with `npx vercel --prod --cwd server` and verify that
-   `/api/health` returns HTTP 200. The Vercel function uses `server/index.js`
+4. Deploy the backend with
+   `npx vercel deploy --prod --project eventflow-backend --scope himanshujangid7252-5257s-projects`
+   and verify that `/api/health` returns HTTP 200. The Vercel function uses `server/index.js`
    and keeps confirmation mail running after returning a registration receipt.
 5. Set the frontend's production `VITE_API_URL` to the backend URL followed by
    `/api`, and `VITE_IMAGE_UPLOAD_LIMIT_MB` to `4`. Vercel limits function
    payloads to 4.5 MB, including multipart overhead. Deploy the frontend with
-   `npx vercel --prod --cwd client`. Check the system status page, refresh a
-   deep link, and run the organizer and public registration flow.
+   `npx vercel deploy --prod --project eventflow-frontend --scope himanshujangid7252-5257s-projects`.
+   Check the system status page, refresh a deep link, and run the organizer
+   and public registration flow.
 
 [Vercel CLI deployment](https://vercel.com/docs/projects/deploy-from-cli) ·
 [Express on Vercel](https://vercel.com/docs/frameworks/backend/express) ·
