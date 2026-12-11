@@ -53,12 +53,13 @@ async function getRegistrationConfirmation(request, response) {
   return response.json({ confirmation: confirmationReceipt(registration, event) });
 }
 
-async function registerForEvent(request, response, sendConfirmation) {
+async function registerForEvent(request, response, sendConfirmation, waitUntil) {
   try {
     const result = await registerParticipant(request.params.slug, request.body);
     if (sendConfirmation) {
-      void Promise.resolve().then(() => sendConfirmation(result.registration.registrationId))
+      const delivery = Promise.resolve().then(() => sendConfirmation(result.registration.registrationId))
         .catch(() => console.error('Could not process confirmation email.'));
+      waitUntil?.(delivery);
     }
     return response.status(result.replayed ? 200 : 201).json({ registration: result.registration });
   } catch (error) {
@@ -72,7 +73,7 @@ async function registerForEvent(request, response, sendConfirmation) {
   }
 }
 
-function publicEventRoutes(sendConfirmation) {
+function publicEventRoutes(sendConfirmation, waitUntil) {
   const router = Router();
   const limitRegistrations = rateLimit({
     windowMs: 60_000,
@@ -94,7 +95,7 @@ function publicEventRoutes(sendConfirmation) {
   router.get('/:slug', getPublishedEvent);
   router.get('/:slug/confirmation/:registrationId', getRegistrationConfirmation);
   router.post('/:slug/register', limitRegistrations, json({ limit: '2mb' }), validateBody(publicRegistrationSchema, { nested: true }),
-    (request, response) => registerForEvent(request, response, sendConfirmation));
+    (request, response) => registerForEvent(request, response, sendConfirmation, waitUntil));
   return router;
 }
 

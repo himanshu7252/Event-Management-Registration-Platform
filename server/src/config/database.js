@@ -5,7 +5,7 @@ const Registration = require('../models/registration');
 
 class DatabaseStartupError extends Error {}
 
-async function connectDatabase({ uri = process.env.MONGO_URI, dbName = process.env.MONGO_DB_NAME || 'eventflow' } = {}) {
+async function connectDatabase({ uri = process.env.MONGO_URI, dbName = process.env.MONGO_DB_NAME || 'eventflow', maxPoolSize = 100 } = {}) {
   if (typeof uri !== 'string' || !/^mongodb(?:\+srv)?:\/\//i.test(uri)) {
     throw new DatabaseStartupError('Set MONGO_URI to a valid MongoDB connection string in server/.env.');
   }
@@ -13,6 +13,7 @@ async function connectDatabase({ uri = process.env.MONGO_URI, dbName = process.e
   try {
     await mongoose.connect(uri, {
       dbName,
+      maxPoolSize,
       serverSelectionTimeoutMS: 10000,
       autoCreate: false,
       autoIndex: false,

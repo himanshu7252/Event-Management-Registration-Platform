@@ -1,39 +1,7 @@
 const { once } = require('node:events');
-const { createApp } = require('./app');
-const { readAuthConfig, AuthConfigurationError } = require('./config/auth');
-const { readEmailConfig, EmailConfigurationError } = require('./config/email');
-const { createSmtpTransport, createConfirmationEmailSender } = require('./services/confirmation-email');
-const { createCloudinaryProvider } = require('./services/cloudinary');
-const { createImageService } = require('./services/image-service');
-const { connectDatabase, disconnectDatabase, isDatabaseReady, DatabaseStartupError } = require('./config/database');
-
-class ConfigurationError extends Error {}
-
-function readClientOrigin(value) {
-  let url;
-  try {
-    url = new URL(value);
-  } catch {
-    throw new ConfigurationError('CLIENT_URL must be an HTTP or HTTPS origin.');
-  }
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password
-      || url.pathname !== '/' || url.search || url.hash) {
-    throw new ConfigurationError('CLIENT_URL must be an HTTP or HTTPS origin without a path or credentials.');
-  }
-  return url.origin;
-}
-
-function configureConfirmationEmail(clientOrigin) {
-  try {
-    const config = readEmailConfig();
-    if (!config) return undefined;
-    return createConfirmationEmailSender({ transporter: createSmtpTransport(config), from: config.from, clientOrigin });
-  } catch (error) {
-    if (!(error instanceof EmailConfigurationError)) throw error;
-    console.warn('Confirmation email is disabled. ' + error.message);
-    return undefined;
-  }
-}
+const { ConfigurationError, createRuntimeApp } = require('./runtime-app');
+const { AuthConfigurationError } = require('./config/auth');
+const { connectDatabase, disconnectDatabase, DatabaseStartupError } = require('./config/database');
 
 async function start() {
   const port = Number(process.env.PORT ?? 5000);
@@ -42,19 +10,10 @@ async function start() {
   }
 
   const production = process.env.NODE_ENV === 'production';
-  const clientOrigin = readClientOrigin(process.env.CLIENT_URL ?? 'http://localhost:5173');
-  const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
-  if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
-    throw new ConfigurationError('TRUST_PROXY_HOPS must be a nonnegative integer.');
-  }
   const host = production ? '0.0.0.0' : '127.0.0.1';
-  const authConfig = readAuthConfig();
+  const app = createRuntimeApp({ production });
   await connectDatabase();
-
-  const images = createImageService(createCloudinaryProvider());
-  const sendConfirmation = configureConfirmationEmail(clientOrigin);
-  const server = createApp({ clientOrigin, isDatabaseReady, authConfig, images, sendConfirmation,
-    production, trustProxyHops }).listen(port, host);
+  const server = app.listen(port, host);
   await once(server, 'listening');
   console.log(`EventFlow API listening on http://${host}:${port} with MongoDB connected.`);
 

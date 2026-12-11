@@ -9,7 +9,7 @@ const { uploadRoutes } = require('./routes/uploads');
 const { createImageService, ImageUploadError } = require('./services/image-service');
 const { createTokenService } = require('./services/auth-token');
 
-function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createImageService(null), sendConfirmation,
+function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createImageService(null), sendConfirmation, waitUntil,
   production = false, trustProxyHops = 0 }) {
   const app = express();
 
@@ -26,7 +26,7 @@ function createApp({ clientOrigin, isDatabaseReady, authConfig, images = createI
     maxAge: 300,
   }));
   app.use('/api/events', eventRoutes(tokens));
-  app.use('/api/public/events', publicEventRoutes(sendConfirmation));
+  app.use('/api/public/events', publicEventRoutes(sendConfirmation, waitUntil));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_request, response) => {
