@@ -5,7 +5,10 @@ const Registration = require('../models/registration');
 
 class DatabaseStartupError extends Error {}
 
-async function connectDatabase({ uri = process.env.MONGO_URI, dbName = process.env.MONGO_DB_NAME || 'eventflow', maxPoolSize = 100 } = {}) {
+async function connectDatabase({
+  uri = process.env.MONGO_URI, dbName = process.env.MONGO_DB_NAME || 'eventflow',
+  maxPoolSize = 100, ensureIndexes = true,
+} = {}) {
   if (typeof uri !== 'string' || !/^mongodb(?:\+srv)?:\/\//i.test(uri)) {
     throw new DatabaseStartupError('Set MONGO_URI to a valid MongoDB connection string in server/.env.');
   }
@@ -25,6 +28,7 @@ async function connectDatabase({ uri = process.env.MONGO_URI, dbName = process.e
     throw new DatabaseStartupError('MongoDB connection failed. Check the Atlas connection string and network access list.', { cause: error });
   }
 
+  if (!ensureIndexes) return;
   try {
     await Promise.all([Organization, Event, Registration].map((model) => model.createIndexes()));
   } catch (error) {
